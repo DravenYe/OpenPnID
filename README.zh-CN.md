@@ -36,7 +36,6 @@ HAZOP 节点、SIL 回路、数字孪生底座、资产位号对齐、变更管�
 | `openpnid/cad/` 等 | **CAD 导入**：从 DWG/DXF 起草，列待确认清单 | 实验性，已冻结（见 [`docs/CAD-导入-封版记录.md`](docs/CAD-导入-封版记录.md)） |
 | `eip/` | **隔离模块**：按 HSG 253 算能量源边界和基线、出方案，见 [`eip/README.md`](eip/README.md) 和 [`docs/HSG253-方法论.html`](docs/HSG253-方法论.html) | 一号示范下游应用，只保持同步跑通；**仅供演示和辅助参考** |
 | `learn/` | **学习模式**：P&ID 15 个单元、DEXPI 单元，题图是程序生成的教学样本 | 自学用，不是培训认证；P&ID 冻结只维护，DEXPI 随规范修复更新讲解 |
-| `ontology/` | **运营本体**：v0 草案，见 [`ontology/README.md`](ontology/README.md) | 搁置 |
 | `tests/` | 核心的测试；各模块的测试在自己目录下 | |
 | `tools/` | 符号库和规范数据的生成与核对脚本 | |
 | `examples/` | 可运行的例子 | |
@@ -145,9 +144,6 @@ grep '"source"' openpnid/symbols/*.json
 
 `docs/使用说明.html` —— 软件顶栏的“使用说明”打开的就是它，随每次界面和功能改动更新。
 
-`docs/OpenPnID-手册.html` 已归档（2026-11-24）：启动方式、界面和后来加的功能都已过时，
-只有前三章（P&ID、DEXPI 是什么）和术语速查还能当入门读。
-
 ## 跑起来
 
 ```bash
@@ -238,7 +234,7 @@ python tools/dexpi_coverage.py --stub GateValve   # 建新符号骨架
 
 ## 许可
 
-本仓库全部代码（含 `eip/`、`ontology/`）AGPL-3.0，见根目录 `LICENSE`，和 pyDEXPI、ChemE-as-Code 一致。AGPL 不适合你的用途时，可以谈商业授权，通过 [GitHub](https://github.com/DravenYe) 联系维护者。DEXPI 规范 CC BY 4.0，使用时保留 DEXPI e.V. 署名。
+本仓库全部代码（含 `eip/`）AGPL-3.0，见根目录 `LICENSE`，和 pyDEXPI、ChemE-as-Code 一致。AGPL 不适合你的用途时，可以谈商业授权，通过 [GitHub](https://github.com/DravenYe) 联系维护者。DEXPI 规范 CC BY 4.0，使用时保留 DEXPI e.V. 署名。
 `openpnid/symbols/` 里 29 个符号几何取自 DEXPI 参考图（CC BY 4.0，署名 DEXPI e.V.），详见该目录的 `README.md`；
 `openpnid/samples/` 里的示例图是 DEXPI 官方参考图，CC BY 4.0。
 pyDEXPI 是 AGPL-3.0，只在两条可选测试里调用，没装时跳过，见 `RESOURCES.md`。

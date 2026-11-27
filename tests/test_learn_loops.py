@@ -131,7 +131,7 @@ def test_loops_concepts_are_registered_and_the_new_ones_are_named():
 
 
 def test_loops_does_not_say_a_control_valve_can_never_isolate():
-    """HSG 253 says "not generally suitable" and gives conditions in paragraph 153 (ontology/review/hsg253-2026-11-07.md)."""
+    """HSG 253 says "not generally suitable" and gives conditions in paragraph 153."""
     why = ITEMS["l6"]["why"]
     assert "一般" in why and "第 153 段" in why and "不是「绝对不能」" in why
     assert "规定" not in why                      # the line types are this tool's drawing, never "the standard says"

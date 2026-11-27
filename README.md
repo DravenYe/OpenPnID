@@ -112,7 +112,6 @@ DEXPI has no place for something a P&ID shows. Full list with page references:
 | `openpnid/cad/` (and `cad_*.py`) | Drafting a P&ID from DXF/DWG: reads blocks and lines, asks a human to confirm | **Experimental / frozen.** Bug fixes only. CAD-to-DEXPI is reconstruction, not conversion; see [`docs/CAD-导入-封版记录.md`](docs/CAD-导入-封版记录.md) |
 | `eip/` | Energy isolation per HSG 253 on a DEXPI drawing: boundaries, isolation points, release checks, plan and lists | **Demonstration** of a downstream application. Not a validated isolation tool — see the disclaimer below and [`eip/README.md`](eip/README.md) |
 | `learn/` | Self-study units on reading P&IDs, DEXPI and isolation, on generated teaching drawings | **Learning aid**, not training or certification; frozen |
-| `ontology/` | Draft operational ontology | Parked |
 | `suite/` | The shell that serves all modules on one port | |
 | `packaging/` | Desktop app (PyInstaller, Inno Setup) | |
 
