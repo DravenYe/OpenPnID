@@ -22,7 +22,7 @@ jobs:
         include:
           - os: windows-latest
             name: windows-x64
-          - os: macos-14
+          - os: macos-15
             name: macos-arm64
           # Intel Macs. GitHub's last Intel image; if it is gone, drop this entry.
           - os: macos-15-intel
