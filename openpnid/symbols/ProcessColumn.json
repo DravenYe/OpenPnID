@@ -1,0 +1,527 @@
+{
+  "key": "ProcessColumn",
+  "shape": "TRAY_COLUMN_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "ProcessColumn",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS4316825224",
+  "iso_symbol": "ISO10628:2012-X8101-A",
+  "label": "精馏塔（板式）",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Fluid",
+    "Trays",
+    "DesignP",
+    "DesignT",
+    "Material"
+  ],
+  "ports": [
+    {
+      "name": "feed",
+      "side": "west",
+      "dx": -10,
+      "dy": 0
+    },
+    {
+      "name": "reflux",
+      "side": "west",
+      "dx": -10,
+      "dy": 37.5
+    },
+    {
+      "name": "overhead",
+      "side": "north",
+      "dx": 0,
+      "dy": 50
+    },
+    {
+      "name": "bottoms",
+      "side": "south",
+      "dx": 0,
+      "dy": -50
+    },
+    {
+      "name": "reboiler_return",
+      "side": "east",
+      "dx": 10,
+      "dy": -37.5
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          47.5
+        ],
+        [
+          -10,
+          -47.5
+        ]
+      ],
+      "width": 0.35
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          10,
+          47.5
+        ],
+        [
+          10,
+          -47.5
+        ]
+      ],
+      "width": 0.35
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        28.75
+      ],
+      "radius": 21.25,
+      "start": 61.928,
+      "end": 118.072,
+      "width": 0.35
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -28.75
+      ],
+      "radius": 21.25,
+      "start": 241.928,
+      "end": 298.072,
+      "width": 0.35
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          45
+        ],
+        [
+          -5,
+          45
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          45
+        ],
+        [
+          2.5,
+          45
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          45
+        ],
+        [
+          10,
+          45
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          35
+        ],
+        [
+          -5,
+          35
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          35
+        ],
+        [
+          2.5,
+          35
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          35
+        ],
+        [
+          10,
+          35
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          25
+        ],
+        [
+          -5,
+          25
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          25
+        ],
+        [
+          2.5,
+          25
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          25
+        ],
+        [
+          10,
+          25
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          15
+        ],
+        [
+          -5,
+          15
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          15
+        ],
+        [
+          2.5,
+          15
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          15
+        ],
+        [
+          10,
+          15
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          5
+        ],
+        [
+          -5,
+          5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          5
+        ],
+        [
+          2.5,
+          5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          5
+        ],
+        [
+          10,
+          5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          -5
+        ],
+        [
+          -5,
+          -5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          -5
+        ],
+        [
+          2.5,
+          -5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          -5
+        ],
+        [
+          10,
+          -5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          -15
+        ],
+        [
+          -5,
+          -15
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          -15
+        ],
+        [
+          2.5,
+          -15
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          -15
+        ],
+        [
+          10,
+          -15
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          -25
+        ],
+        [
+          -5,
+          -25
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          -25
+        ],
+        [
+          2.5,
+          -25
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          -25
+        ],
+        [
+          10,
+          -25
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          -35
+        ],
+        [
+          -5,
+          -35
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          -35
+        ],
+        [
+          2.5,
+          -35
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          -35
+        ],
+        [
+          10,
+          -35
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          -45
+        ],
+        [
+          -5,
+          -45
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          -45
+        ],
+        [
+          2.5,
+          -45
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          -45
+        ],
+        [
+          10,
+          -45
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "几何按 ISO 10628-2:2012 表 2 的图样在 2.5 mm 网格上重绘（OpenPnID 手写矢量，逐格对照标准图样，不含标准原图）；登记号 X8101 取自同表。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

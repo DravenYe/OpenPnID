@@ -1,0 +1,6 @@
+# 第二个校验方：用 pyDEXPI 读我们写出的 Proteus XML。它要求 Python >= 3.12，
+# 所以放在单独的环境里，不进 requirements.txt：
+#   uv venv --python 3.12 .venv-pydexpi && uv pip install --python .venv-pydexpi/bin/python -r requirements-pydexpi.txt
+# 或：python3.12 -m venv .venv-pydexpi && .venv-pydexpi/bin/pip install -r requirements-pydexpi.txt
+# 没建这个环境时，tests/test_pydexpi_crosscheck.py 自动跳过。
+pydexpi==2.1.0

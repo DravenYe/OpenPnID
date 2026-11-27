@@ -1,0 +1,1421 @@
+{
+  "rule_set_id": "HSG253-2006",
+  "label": "HSE HSG 253《The safe isolation of plant and equipment》第二版（2006）",
+  "common_execution_fields": [
+    {
+      "key": "implemented_by",
+      "label": "实施人",
+      "type": "text",
+      "required": true,
+      "stage": "execution"
+    },
+    {
+      "key": "implemented_at",
+      "label": "实施时间",
+      "type": "text",
+      "required": true,
+      "stage": "execution"
+    },
+    {
+      "key": "verified_by",
+      "label": "验证人",
+      "type": "text",
+      "required": true,
+      "stage": "execution"
+    },
+    {
+      "key": "verified_at",
+      "label": "验证时间",
+      "type": "text",
+      "required": true,
+      "stage": "execution"
+    },
+    {
+      "key": "verify_result",
+      "label": "验证结果",
+      "type": "text",
+      "required": false,
+      "stage": "execution"
+    }
+  ],
+  "common_execution_fields_note": "追加到每一种隔离措施上的共用字段，保证隔离清单里「实施人 / 验证人」始终成列。实施人与验证人不得为同一人——双人原则。各措施原本各叫各名的「作业人 / 上锁人 / 堵盲板人」已统一由实施人承担；",
+  "note": "本规则集以 HSG 253 原文为依据，每条依据写明段落号。等级和方法来自 Figure 4，基线来自附录 6 的选择工具。选择工具给的是基线，不是最终结论（附录 6 第 5 段）。",
+  "verification_needed": [
+    "选择工具不能替代有能力人员的技术判断（第 115 段、附录 6 第 3 段）",
+    "表 C 的物质类别基于英国 CHIP 分类，用于其他法规体系时须对照换算（附录 6 第 6 段）",
+    "表 D 未定义刚好 10 barg 的归档，这里按附录 6 的汽油例子归入低档",
+    "物质类别、压力和位置因子图纸给不出，由工程师填写；管径可按 DN 带出，DN/10 约等于厘米",
+    "管道隔离（附录 7）不在本规则集范围内",
+    "隔离失败后果灾难性的情形，选择工具同样不适用（第 116 段），须单独评估"
+  ],
+  "isolation_categories": {
+    "positive": {
+      "roman": "I",
+      "label": "可靠隔离 Positive isolation",
+      "features": "被检修的装置或设备与系统其余部分完全分离（Figure 4）。",
+      "install_note": "安装可靠隔离期间，需要有相应标准的阀门隔离（Figure 4、第 146 段）。",
+      "rank": 1
+    },
+    "proved": {
+      "roman": "II",
+      "label": "已证实隔离 Proved isolation",
+      "features": "阀门隔离。打开系统前可通过放空或排放点确认阀门关闭有效。机械可靠度 DBB 最高，SBB 最低（Figure 4、第 118 段）。",
+      "rank": 2
+    },
+    "non_proved": {
+      "roman": "III",
+      "label": "未证实隔离 Non-proved isolation",
+      "features": "阀门隔离。打开系统前无法确认阀门关闭是否有效。条件允许时应用双阀而不是单阀（Figure 4）。",
+      "rank": 3
+    }
+  },
+  "isolatable_classes": [
+    "BallValve",
+    "PlugValve",
+    "ButterflyValve",
+    "GlobeValve",
+    "GateValve",
+    "NeedleValve",
+    "AngleValve",
+    "AngleBallValve",
+    "AngleGlobeValve",
+    "AnglePlugValve",
+    "OperatedValve",
+    "StraightwayValve"
+  ],
+  "not_isolatable_classes": [
+    "BreatherValve",
+    "CheckValve",
+    "FourWayValve",
+    "GlobeCheckValve",
+    "RuptureDisc",
+    "SpringLoadedAngleGlobeSafetyValve",
+    "SpringLoadedGlobeSafetyValve",
+    "SwingCheckValve",
+    "ThreeWayValve"
+  ],
+  "not_isolatable_reason": {
+    "SwingCheckValve": "止回阀不能作隔离手段（附录 4 表 A 只认螺杆式止回阀，图上看不出型式）",
+    "CheckValve": "止回阀不能作隔离手段（附录 4 表 A 只认螺杆式止回阀，图上看不出型式）",
+    "SpringLoadedGlobeSafetyValve": "附录 4 第 2 段：安全阀除非有专门的关闭锁定方式并能试压，否则不用于隔离",
+    "ThreeWayValve": "三通阀是切换而非断开，任一位置都有通路，不能作隔离手段",
+    "FourWayValve": "四通阀同理，切换而非断开",
+    "SpringLoadedAngleGlobeSafetyValve": "附录 4 第 2 段：安全阀除非有专门的关闭锁定方式并能试压，否则不用于隔离",
+    "RuptureDisc": "爆破片是泄放装置，不是隔离手段",
+    "BreatherValve": "呼吸阀是泄放装置，不是隔离手段",
+    "GlobeCheckValve": "止回阀不能作隔离手段"
+  },
+  "neutral_classes": [
+    "ActuatingElectricalFunction",
+    "ActuatingFunction",
+    "ActuatingSystem",
+    "BlindFlange",
+    "Chamber",
+    "ClampedFlangeCoupling",
+    "Compensator",
+    "ConicalStrainer",
+    "ControlledActuator",
+    "DirectPipingConnection",
+    "ElectromagneticFlowMeter",
+    "FlameArrestor",
+    "Flange",
+    "FlangedConnection",
+    "FlowMeasuringElement",
+    "FlowNozzle",
+    "Funnel",
+    "Hose",
+    "IlluminatedSightGlass",
+    "InLineMixer",
+    "InstrumentationLoopFunction",
+    "LineBlind",
+    "MassFlowMeasuringElement",
+    "MeasuringLineFunction",
+    "Nozzle",
+    "OperatedValveReference",
+    "Penetration",
+    "Pipe",
+    "PipeCoupling",
+    "PipeFlangeSpacer",
+    "PipeFlangeSpade",
+    "PipeReducer",
+    "PipeTee",
+    "PipingNetworkSegment",
+    "PipingNetworkSystem",
+    "PipingNode",
+    "PositiveDisplacementFlowMeter",
+    "FlowInSignalOffPageConnector",
+    "FlowOutSignalOffPageConnector",
+    "ProcessInstrumentationFunction",
+    "ProcessSafetyFunction",
+    "ProcessSignalGeneratingFunction",
+    "PropertyBreak",
+    "RestrictionOrifice",
+    "Sensorwell",
+    "SightGlass",
+    "SignalConveyingFunction",
+    "Silencer",
+    "SteamTrap",
+    "Strainer",
+    "TurbineFlowMeter",
+    "VariableAreaFlowMeter",
+    "VentLine",
+    "VenturiTube",
+    "VolumeFlowMeasuringElement"
+  ],
+  "neutral_classes_note": "管线上不起隔离作用的元件：过滤器、法兰、流量计、盲板等。图上已有的盲板也算在内，它是否在盲位图上看不出来，所以按通路处理，宁可多算。仪表和联锁（ProcessInstrumentationFunction、ProcessSafetyFunction）、它们的电气动作（ActuatingElectricalFunction，停泵之类）、信号跨页符都只传信号，不在工艺通路上，所以算通路时不看它们。它们能不能当隔离手段，这里不下结论（本规则集没有对联锁的条文依据）。",
+  "process_edge_classes": [
+    "Pipe",
+    "DirectPipingConnection",
+    "PipingConnection"
+  ],
+  "non_process_edge_classes": [
+    "MeasuringLineFunction",
+    "SignalConveyingFunction",
+    "OperatedValveReference",
+    "ActuatingFunction"
+  ],
+  "edge_classes_note": "只有工艺管道边才参与隔离计算。仪表信号关联（测量回路、执行机构连线）若混进拓扑，会让'液位计→执行机构→调节阀'这类信号通路被当成流体通路，产生幻影能量路径。但导压管/取样管是真实的流体通路，MeasuringLineFunction 在 DEXPI 里也可能代表它——所以排除的非工艺边一律写入 known_gaps，由人判断是否需要单独隔离，不得静默丢弃。未在两张表中的边类同样报 unclassified。",
+  "actuator_classes": [
+    "ControlledActuator",
+    "Positioner",
+    "ActuatingSystem"
+  ],
+  "control_valve_policy": "exclude",
+  "control_valve_policy_note": "附录 4 第 2 段：控制阀或节流阀一般不适合用于隔离。确实要用远程操作阀时，按第 153 段机械锁定、断开动力源并测试。",
+  "energy_source_classes": {
+    "FlowInPipeOffPageConnector": {
+      "source_type": "off_page_connector",
+      "note": "跨页连接符，边界外来源不明"
+    },
+    "FlowOutPipeOffPageConnector": {
+      "source_type": "off_page_connector",
+      "note": "跨页连接符，可能倒灌"
+    },
+    "Flare": {
+      "source_type": "pressure_source",
+      "note": "火炬系统可能带压倒灌，当压力来源处理：第 36 段要求共用火炬或放空系统在其余部分运行时能隔离，附录 8 第 4 段说接到火炬的放空口可能被加压，泄放后要关上；第 201 段说火炬总管通常最后隔离"
+    },
+    "LoadingUnloadingSystem": {
+      "source_type": "off_page_connector",
+      "note": "装卸臂另一端接船或槽车，那边的存料和压力图上看不到，和跨页连接一样当边界外来源处理：原文没有点名装卸设施，依据第 17 段（连接容器的管线里介质常带压）推断"
+    },
+    "Tank": {
+      "source_type": "static_head",
+      "note": "储罐液位静压头"
+    },
+    "PressureVessel": {
+      "source_type": "static_head",
+      "note": "容器存料与压力"
+    },
+    "Vessel": {
+      "source_type": "static_head",
+      "note": "容器存料与压力，和储罐、塔一样处理：第 95 段把分离器、储罐、反应器、塔都算作容器"
+    },
+    "Furnace": {
+      "source_type": "static_head",
+      "note": "加热炉炉管存料、压力和高温，和容器一样处理：原文没有点名加热炉，依据是第 17 段（介质常处于高温高压）；燃料线是另一条边界，附录 2 第 6 段要求燃料泄压、放空或吹扫，第 156 段要求打开前降温"
+    },
+    "Heater": {
+      "source_type": "static_head",
+      "note": "加热设备内存料、压力和高温，和加热炉一样处理：原文没有点名加热设备，依据是第 17 段（介质常处于高温高压），打开前按第 156 段降温"
+    },
+    "Boiler": {
+      "source_type": "static_head",
+      "note": "锅炉存水、蒸汽压力和高温，和容器一样处理：第 97 段把蒸汽锅炉当容器讲隔离点，第 98 段提到高压蒸汽系统和锅炉，附录 6 表 C 把蒸汽单列为一类"
+    },
+    "ElectricHeater": {
+      "source_type": "static_head",
+      "note": "电加热器内存料、压力和高温，和加热设备一样处理（第 17 段）；电源不在管网图上，要按附录 2 第 8–9 段另做电气隔离"
+    },
+    "SteamGenerator": {
+      "source_type": "static_head",
+      "note": "锅炉存水、蒸汽压力和高温，和容器一样处理：第 97 段把蒸汽锅炉当容器讲隔离点，第 98 段提到高压蒸汽系统和锅炉，附录 6 表 C 把蒸汽单列为一类"
+    },
+    "ProcessColumn": {
+      "source_type": "static_head",
+      "note": "塔器存料与压力"
+    },
+    "CentrifugalPump": {
+      "source_type": "pressure_source",
+      "note": "泵出口压力源"
+    },
+    "ReciprocatingPump": {
+      "source_type": "pressure_source",
+      "note": "泵出口压力源"
+    },
+    "Compressor": {
+      "source_type": "pressure_source",
+      "note": "压缩机出口压力源，和泵一样处理：附录 7 第 6 段把泵和压缩机并称原动机，附录 2 第 4–6 段要求关阀隔离并释放残余压力"
+    },
+    "CentrifugalCompressor": {
+      "source_type": "pressure_source",
+      "note": "压缩机出口压力源，和泵一样处理：附录 7 第 6 段把泵和压缩机并称原动机，附录 2 第 4–6 段要求关阀隔离并释放残余压力"
+    },
+    "AxialCompressor": {
+      "source_type": "pressure_source",
+      "note": "压缩机出口压力源，和泵一样处理：附录 7 第 6 段把泵和压缩机并称原动机，附录 2 第 4–6 段要求关阀隔离并释放残余压力"
+    },
+    "ReciprocatingCompressor": {
+      "source_type": "pressure_source",
+      "note": "压缩机出口压力源，和泵一样处理：附录 7 第 6 段把泵和压缩机并称原动机，附录 2 第 4–6 段要求关阀隔离并释放残余压力"
+    },
+    "RotaryCompressor": {
+      "source_type": "pressure_source",
+      "note": "压缩机出口压力源，和泵一样处理：附录 7 第 6 段把泵和压缩机并称原动机，附录 2 第 4–6 段要求关阀隔离并释放残余压力"
+    },
+    "Pump": {
+      "source_type": "pressure_source",
+      "note": "泵出口压力源：附录 7 第 6 段把泵和压缩机并称原动机，附录 2 第 4–6 段要求关阀隔离并释放残余压力"
+    },
+    "RotaryPump": {
+      "source_type": "pressure_source",
+      "note": "泵出口压力源：附录 7 第 6 段把泵和压缩机并称原动机，附录 2 第 4–6 段要求关阀隔离并释放残余压力"
+    },
+    "Blower": {
+      "source_type": "pressure_source",
+      "note": "鼓风机出口压力源，和压缩机一样处理：DEXPI 把它定义为中压送气的设备；原文没有点名鼓风机，依据是附录 2 第 3–6 段对过程机械的要求"
+    },
+    "AxialBlower": {
+      "source_type": "pressure_source",
+      "note": "鼓风机出口压力源，和压缩机一样处理：DEXPI 把它定义为中压送气的设备；原文没有点名鼓风机，依据是附录 2 第 3–6 段对过程机械的要求"
+    },
+    "CentrifugalBlower": {
+      "source_type": "pressure_source",
+      "note": "鼓风机出口压力源，和压缩机一样处理：DEXPI 把它定义为中压送气的设备；原文没有点名鼓风机，依据是附录 2 第 3–6 段对过程机械的要求"
+    },
+    "Fan": {
+      "source_type": "pressure_source",
+      "note": "风机出口压力源（压差低），和压缩机一样处理：原文没有点名风机作能量源，第 85 段把风机电机列为隔离对象，附录 2 第 3–6 段对过程机械的要求同样适用"
+    },
+    "AxialFan": {
+      "source_type": "pressure_source",
+      "note": "风机出口压力源（压差低），和压缩机一样处理：原文没有点名风机作能量源，第 85 段把风机电机列为隔离对象，附录 2 第 3–6 段对过程机械的要求同样适用"
+    },
+    "RadialFan": {
+      "source_type": "pressure_source",
+      "note": "风机出口压力源（压差低），和压缩机一样处理：原文没有点名风机作能量源，第 85 段把风机电机列为隔离对象，附录 2 第 3–6 段对过程机械的要求同样适用"
+    },
+    "HeatExchanger": {
+      "source_type": "utility",
+      "note": "换热器另一侧为公用工程，和管壳式、板式一样处理：原文没有给换热器归类；第 142 段的例子是更换换热器时漏隔一条放空线，说明每一侧的连接都要当边界，第 200 段提醒公用工程管线带压"
+    },
+    "SpiralHeatExchanger": {
+      "source_type": "utility",
+      "note": "换热器另一侧为公用工程，和管壳式、板式一样处理：原文没有给换热器归类；第 142 段的例子是更换换热器时漏隔一条放空线，说明每一侧的连接都要当边界，第 200 段提醒公用工程管线带压"
+    },
+    "ThinFilmEvaporator": {
+      "source_type": "utility",
+      "note": "薄膜蒸发器加热侧为公用工程，和换热器一样处理（第 142 段、第 200 段）；转动刮板是过程机械，驱动要按附录 2 第 4–6 段断开并释放残余能量"
+    },
+    "AirCoolingSystem": {
+      "source_type": "static_head",
+      "note": "空冷器管束存料、压力和高温，和容器一样处理：冷却侧是大气，不是管线；原文没有点名空冷器，依据第 17 段推断；风机电机按附录 2 第 5 段断电，第 85 段把风机电机列为隔离对象"
+    },
+    "PlateHeatExchanger": {
+      "source_type": "utility",
+      "note": "换热器另一侧为公用工程"
+    },
+    "TubularHeatExchanger": {
+      "source_type": "utility",
+      "note": "换热器另一侧为公用工程"
+    }
+  },
+  "methods": [
+    {
+      "id": "physical_disconnection",
+      "label": "物理断开（拆除管段）",
+      "label_en": "Physical disconnection (eg spool removal)",
+      "category": "positive",
+      "domain": "process",
+      "placement": "edge",
+      "cuts": "edge",
+      "requires_valved_isolation_during_install": true,
+      "fields": [
+        {
+          "key": "location",
+          "label": "拆除位置",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "length_mm",
+          "label": "管段长度 (mm)",
+          "type": "number",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "medium",
+          "label": "介质",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "cap_method",
+          "label": "两端封堵方式",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "cap_spec",
+          "label": "堵盲规格",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "temp_isolation",
+          "label": "拆除作业期间的临时阀门隔离",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        }
+      ],
+      "code": "PD",
+      "code_label": "物理断开"
+    },
+    {
+      "id": "dbb_and_spade",
+      "label": "双阀＋排放＋插板",
+      "label_en": "Double block, bleed and spade",
+      "category": "positive",
+      "domain": "process",
+      "placement": "edge",
+      "cuts": "edge",
+      "requires_valved_isolation_during_install": true,
+      "fields": [
+        {
+          "key": "valve1_tag",
+          "label": "阻断阀 1 位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "valve2_tag",
+          "label": "阻断阀 2 位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_tag",
+          "label": "排放阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_dest",
+          "label": "排放去向",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "spade_no",
+          "label": "插板编号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "spade_location",
+          "label": "插板位置",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "dn",
+          "label": "公称直径 DN",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "pn",
+          "label": "压力等级 PN",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "material",
+          "label": "插板材质",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "thickness_mm",
+          "label": "插板厚度 (mm)",
+          "type": "number",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "gasket",
+          "label": "垫片规格",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "tag_no",
+          "label": "挂签编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        }
+      ],
+      "code": "DBS",
+      "code_label": "双阀＋排放＋插板"
+    },
+    {
+      "id": "sbb_and_spade",
+      "label": "单阀＋排放＋插板",
+      "label_en": "Single block and bleed and spade",
+      "category": "positive",
+      "domain": "process",
+      "placement": "edge",
+      "cuts": "edge",
+      "requires_valved_isolation_during_install": true,
+      "fields": [
+        {
+          "key": "valve_tag",
+          "label": "阻断阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_tag",
+          "label": "排放阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_dest",
+          "label": "排放去向",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "spade_no",
+          "label": "插板编号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "spade_location",
+          "label": "插板位置",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "dn",
+          "label": "公称直径 DN",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "pn",
+          "label": "压力等级 PN",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "material",
+          "label": "插板材质",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "thickness_mm",
+          "label": "插板厚度 (mm)",
+          "type": "number",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "gasket",
+          "label": "垫片规格",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        }
+      ],
+      "code": "SBS",
+      "code_label": "单阀＋排放＋插板"
+    },
+    {
+      "id": "dbb",
+      "label": "双阀加排放 DBB",
+      "label_en": "Double block and bleed (DBB)",
+      "category": "proved",
+      "domain": "process",
+      "placement": "node",
+      "cuts": "node",
+      "mechanical_security": "本等级内最高",
+      "fields": [
+        {
+          "key": "valve1_tag",
+          "label": "阻断阀 1 位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "valve2_tag",
+          "label": "阻断阀 2 位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_tag",
+          "label": "排放阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_dest",
+          "label": "排放去向",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "pressure_monitor",
+          "label": "压力监测点",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_device",
+          "label": "锁具类型",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "tag_no",
+          "label": "挂签编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "verification",
+          "label": "有效性确认方式",
+          "type": "text",
+          "required": true,
+          "default": "关阀后开排放阀，经排放/放空点确认无压无流",
+          "stage": "design"
+        }
+      ],
+      "code": "DBB",
+      "code_label": "双阀加排放",
+      "required_nodes": 2
+    },
+    {
+      "id": "double_seals_single_body",
+      "label": "单阀体双密封（中间带排放）",
+      "label_en": "Double seals in a single valve body with a bleed in between",
+      "category": "proved",
+      "domain": "process",
+      "placement": "node",
+      "cuts": "node",
+      "fields": [
+        {
+          "key": "valve_tag",
+          "label": "阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "valve_type",
+          "label": "阀型（双密封）",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_tag",
+          "label": "中间排放阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_dest",
+          "label": "排放去向",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "tag_no",
+          "label": "挂签编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "verification",
+          "label": "有效性确认方式",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        }
+      ],
+      "code": "DSB",
+      "code_label": "单阀体双密封",
+      "required_nodes": 1
+    },
+    {
+      "id": "sbb",
+      "label": "单阀加排放 SBB",
+      "label_en": "Single block and bleed (SBB)",
+      "category": "proved",
+      "domain": "process",
+      "placement": "node",
+      "cuts": "node",
+      "mechanical_security": "本等级内最低",
+      "adequacy_warning": "HSG 253 第 120 段：一般情况下 SBB 不应用于危险物料。本工具无介质属性层，无法判断，必须人工确认介质危险性。",
+      "fields": [
+        {
+          "key": "valve_tag",
+          "label": "阻断阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_tag",
+          "label": "排放阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "bleed_dest",
+          "label": "排放去向",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "medium",
+          "label": "介质（须确认非危险物料）",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "tag_no",
+          "label": "挂签编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "verification",
+          "label": "有效性确认方式",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        }
+      ],
+      "code": "SBB",
+      "code_label": "单阀加排放",
+      "required_nodes": 1
+    },
+    {
+      "id": "double_valve",
+      "label": "双阀（无排放）",
+      "label_en": "Double valve",
+      "category": "non_proved",
+      "domain": "process",
+      "placement": "node",
+      "cuts": "node",
+      "adequacy_warning": "未证实隔离：破系统之前无法确认阀门关闭是否有效。条件允许时应升级为 DBB。",
+      "fields": [
+        {
+          "key": "valve1_tag",
+          "label": "阻断阀 1 位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "valve2_tag",
+          "label": "阻断阀 2 位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "tag_no",
+          "label": "挂签编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "risk_note",
+          "label": "采用未证实隔离的风险评估依据",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        }
+      ],
+      "code": "DV",
+      "code_label": "双阀",
+      "required_nodes": 2
+    },
+    {
+      "id": "single_valve",
+      "label": "单阀",
+      "label_en": "Single valve",
+      "category": "non_proved",
+      "domain": "process",
+      "placement": "node",
+      "cuts": "node",
+      "adequacy_warning": "HSG 253：条件允许时应采用双阀而非单阀。单阀属未证实隔离中可靠度最低者。",
+      "fields": [
+        {
+          "key": "valve_tag",
+          "label": "阀位号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "valve_state",
+          "label": "阀门状态",
+          "type": "select",
+          "required": true,
+          "options": [
+            "关闭"
+          ],
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "tag_no",
+          "label": "挂签编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "risk_note",
+          "label": "为何不能采用双阀或更高等级",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        }
+      ],
+      "code": "SV",
+      "code_label": "单阀",
+      "required_nodes": 1
+    },
+    {
+      "id": "electrical",
+      "label": "电气隔离（断电上锁挂签）",
+      "category": null,
+      "domain": "electrical",
+      "placement": "manual",
+      "cuts": "none",
+      "note": "HSG 253 Figure 4 只涵盖工艺侧最终隔离方法；电气隔离由人工录入，不参与工艺覆盖计算。",
+      "fields": [
+        {
+          "key": "switchgear_no",
+          "label": "开关柜 / MCC 编号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "breaker_no",
+          "label": "断路器编号",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "action",
+          "label": "隔离动作",
+          "type": "select",
+          "required": true,
+          "options": [
+            "抽出小车",
+            "分闸",
+            "拉开隔离开关",
+            "断开控制电源",
+            "变频器断电"
+          ],
+          "stage": "design"
+        },
+        {
+          "key": "lock_device",
+          "label": "锁具类型",
+          "type": "text",
+          "required": true,
+          "stage": "design"
+        },
+        {
+          "key": "lock_no",
+          "label": "锁具编号",
+          "type": "text",
+          "required": true,
+          "stage": "execution"
+        },
+        {
+          "key": "verification",
+          "label": "验电方式",
+          "type": "text",
+          "required": true,
+          "default": "验电笔确认三相无电",
+          "stage": "design"
+        }
+      ],
+      "code": "EL",
+      "code_label": "电气隔离",
+      "domain_note": "HSG 253 的 I/II/III 是**工艺隔断**的分级，电气断电属于另一类危险能量（附录 2），不套用该分级。本点不参与工艺覆盖计算，其有效性须按电气 LOTO 规程单独确认（断路器锁定、验电、必要时试启动）。"
+    }
+  ],
+  "measure_codes_note": "每种隔离措施有独立代号，隔离点编号形如 DBS-01 / EL-02，便于与盲板抽堵作业票、锁具挂签相互关联。",
+  "_notes": {
+    "required_nodes": "该措施需要在图上绑定几个独立阀体。DBB/双阀是两台阀加中间排放，只绑一个图元不能算作该等级——覆盖计算和等级判定都按实际绑定数算。",
+    "work_types": "HSG 253 按风险选等级（第 111–112 段）：能用选择工具的逐条边界算基线，受限空间和长期隔离不适用选择工具，直接要求可靠隔离。min_category 指向 isolation_categories 的键。",
+    "caution_classes": "列在这里的阀型可以作隔离点，但工具会报 warning：关严度、上锁可靠性或阀型适用性存疑，须工程师确认。球阀、闸阀是常规主隔离阀型，不在此列。",
+    "energy_release_steps": "隔离到位 = 切断 + **证实无能量**。切断是图上的事，证实是现场动作。applies_when.work_types 缺省表示所有作业类型都适用；applies_when.domain 表示方案里有该类隔离点时才适用。design 阶段由工艺工程师定判据，execution 阶段由作业单位填实测值。"
+  },
+  "work_types": {
+    "intrusive": {
+      "label": "打开工艺系统（检修、拆法兰、换件）",
+      "min_category": null,
+      "baseline": true,
+      "basis": "第 115 段、附录 6：逐条边界用选择工具确定基线等级"
+    },
+    "hot_work": {
+      "label": "动火作业",
+      "min_category": null,
+      "baseline": true,
+      "basis": "第 99–100 段：尽量避免动火，涉及可燃物时需要额外防范残留物料的措施；基线仍按附录 6 确定"
+    },
+    "confined_space": {
+      "label": "进入受限空间",
+      "min_category": "positive",
+      "baseline": false,
+      "basis": "第 97、113、116 段：应达到很高标准的可靠隔离，选择工具不适用于受限空间"
+    },
+    "extended_term": {
+      "label": "长期隔离（如封存）",
+      "min_category": "positive",
+      "baseline": false,
+      "basis": "第 113、116、204 段：长期隔离应可靠隔离，选择工具不适用"
+    },
+    "no_break": {
+      "label": "不打开工艺系统",
+      "min_category": null,
+      "baseline": false,
+      "basis": "HSG 253 针对打开系统的作业（第 1 段）；不打开系统时不做工艺隔离等级要求"
+    }
+  },
+  "caution_classes": {
+    "BallValve": "第 151 段：90° 操作的阀门必须物理锁定，小口径球阀容易被碰开",
+    "PlugValve": "第 151 段、表 A：90° 操作，必须物理锁定",
+    "ButterflyValve": "表 A：密封面暴露在流体中，密封不如球阀可靠，且须物理锁定",
+    "GlobeValve": "表 A：用于节流的截止阀，使用一段时间后要预期密封问题",
+    "NeedleValve": "表 A：有的针阀不是为隔离设计的，须确认",
+    "DiaphragmValve": "附录 4 表 A 未列出此阀型，须由工程师确认",
+    "OperatedValve": "类型不明的操作阀，须确认它不是控制阀（附录 4 第 2 段），并按第 153 段处理",
+    "AngleValve": "附录 4 表 A 未列出此阀型，须由工程师确认",
+    "StraightwayValve": "图上看不出具体阀型，须确认阀型和上锁方式"
+  },
+  "energy_release_steps": {
+    "depressurise": {
+      "label": "泄压排净",
+      "applies_when": {
+        "domain": "process"
+      },
+      "basis": "第 165–173 段：打开系统前，有能力的人要证实隔离范围内没有泄漏和压力积聚；压力表不能证明完全泄压，要用开口的放空确认（第 172 段）。接到封闭系统的排放阀，隔离期间通常保持关闭并锁定（第 179 段）。",
+      "fields": [
+        {
+          "key": "drain_point",
+          "label": "排放/放空点位号",
+          "type": "text",
+          "stage": "design",
+          "required": true
+        },
+        {
+          "key": "drain_dest",
+          "label": "排放去向（火炬/密闭回收/安全地点）",
+          "type": "text",
+          "stage": "design",
+          "required": true
+        },
+        {
+          "key": "criteria",
+          "label": "判定为泄尽的判据",
+          "type": "text",
+          "stage": "design",
+          "required": true,
+          "default": "排放阀全开后无压无流，压力表回零并保持"
+        },
+        {
+          "key": "residual_reading",
+          "label": "作业时实测压力 (MPa)",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        },
+        {
+          "key": "confirmed_by",
+          "label": "确认人",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        }
+      ]
+    },
+    "stored_energy": {
+      "label": "储能释放与固定",
+      "applies_when": {
+        "domain": "process"
+      },
+      "basis": "残余能量不只是压力：弹簧、液压/气动执行机构、位能（高位料、料腿）、转动惯量都要释放或固定到位。",
+      "fields": [
+        {
+          "key": "sources",
+          "label": "本范围内的储能形式",
+          "type": "text",
+          "stage": "design",
+          "required": true,
+          "default": "弹簧/液压/气动执行机构、高位存料、转动件惯量"
+        },
+        {
+          "key": "measures",
+          "label": "释放或固定措施",
+          "type": "text",
+          "stage": "design",
+          "required": true
+        },
+        {
+          "key": "confirmed_by",
+          "label": "确认人",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        }
+      ]
+    },
+    "cool_down": {
+      "label": "降温",
+      "applies_when": {
+        "domain": "process"
+      },
+      "basis": "高温介质在泄压后仍可能造成灼烫或二次汽化。工具没有温度数据，是否需要降温、降到多少，由工艺工程师判定。",
+      "fields": [
+        {
+          "key": "required",
+          "label": "本作业是否需要降温",
+          "type": "select",
+          "stage": "design",
+          "required": true,
+          "options": [
+            "需要",
+            "不需要（已评估）"
+          ]
+        },
+        {
+          "key": "target",
+          "label": "降温目标与确认方式",
+          "type": "text",
+          "stage": "design",
+          "required": false
+        },
+        {
+          "key": "measured",
+          "label": "作业时实测温度 (℃)",
+          "type": "text",
+          "stage": "execution",
+          "required": false
+        }
+      ]
+    },
+    "purge": {
+      "label": "置换吹扫",
+      "applies_when": {
+        "work_types": [
+          "hot_work",
+          "confined_space",
+          "intrusive"
+        ],
+        "domain": "process"
+      },
+      "basis": "第 156–161 段：打开系统前要清除物料，吹扫和冲洗的程度取决于物质和作业，动火尤其严格。记录要达到的清洁程度和怎么证明。",
+      "fields": [
+        {
+          "key": "medium",
+          "label": "置换介质（氮气/蒸汽/水/空气）",
+          "type": "text",
+          "stage": "design",
+          "required": true
+        },
+        {
+          "key": "method",
+          "label": "置换方式与合格判据",
+          "type": "text",
+          "stage": "design",
+          "required": true
+        },
+        {
+          "key": "confirmed_by",
+          "label": "确认人",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        }
+      ]
+    },
+    "gas_test": {
+      "label": "气体分析",
+      "applies_when": {
+        "work_types": [
+          "hot_work",
+          "confined_space"
+        ],
+        "domain": "process"
+      },
+      "basis": "第 161–163 段：动火前在内部证明不是爆炸性气氛，取样要有代表性，大型设备可能要取上中下；受限空间的危害见第 96 段。",
+      "fields": [
+        {
+          "key": "items",
+          "label": "分析项目",
+          "type": "text",
+          "stage": "design",
+          "required": true,
+          "default": "可燃气体、氧含量、有毒有害气体（按介质确定）"
+        },
+        {
+          "key": "criteria",
+          "label": "合格判据",
+          "type": "text",
+          "stage": "design",
+          "required": true,
+          "default": "可燃气体＜爆炸下限规定值；氧含量 19.5%～21%；有毒物质低于接触限值"
+        },
+        {
+          "key": "sample_point",
+          "label": "取样点",
+          "type": "text",
+          "stage": "design",
+          "required": true
+        },
+        {
+          "key": "result",
+          "label": "作业时分析结果与取样时间",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        },
+        {
+          "key": "analyst",
+          "label": "分析人",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        }
+      ]
+    },
+    "verify_dead": {
+      "label": "验电",
+      "applies_when": {
+        "domain": "electrical"
+      },
+      "basis": "电气隔离后必须验电确认无电压，断路器分闸不等于无电。",
+      "fields": [
+        {
+          "key": "point",
+          "label": "验电部位",
+          "type": "text",
+          "stage": "design",
+          "required": true
+        },
+        {
+          "key": "instrument",
+          "label": "验电器具与自检要求",
+          "type": "text",
+          "stage": "design",
+          "required": true,
+          "default": "合格验电器，使用前后在带电体上自检"
+        },
+        {
+          "key": "result",
+          "label": "作业时验电结果",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        },
+        {
+          "key": "confirmed_by",
+          "label": "验电人",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        }
+      ]
+    },
+    "try_start": {
+      "label": "试启动确认",
+      "applies_when": {
+        "domain": "electrical"
+      },
+      "basis": "附录 2：电驱设备要确保与所有电源断开，并协调好电气隔离和工艺隔离。试启动确认是通行做法，HSG 253 没有专门规定。",
+      "fields": [
+        {
+          "key": "method",
+          "label": "试启动方式与复位要求",
+          "type": "text",
+          "stage": "design",
+          "required": true,
+          "default": "就地按启动按钮确认不能启动，随即将开关复位至停止位"
+        },
+        {
+          "key": "result",
+          "label": "作业时试启动结果",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        },
+        {
+          "key": "confirmed_by",
+          "label": "确认人",
+          "type": "text",
+          "stage": "execution",
+          "required": true
+        }
+      ]
+    }
+  },
+  "field_stages": {
+    "design": {
+      "label": "编制阶段（工艺工程师）",
+      "blocking": true
+    },
+    "execution": {
+      "label": "执行阶段（作业时填写）",
+      "blocking": false
+    }
+  },
+  "qra_matrix": {
+    "source": "HSG 253 附录 6 选择工具",
+    "not_intended_for": [
+      "管道隔离",
+      "长期隔离",
+      "高风险情形，如进入受限空间，或隔离失败后果灾难性、难以恢复（附录 6 第 1 段）"
+    ],
+    "how_to_use_note": "选择工具给的是基线，通常是最低可接受标准，不是最终结论（附录 6 第 4–5 段）。目标不是达到基线，而是把风险降到 ALARP 并可容忍。拿不准时往严的取（第 12 段）。",
+    "substance_categories": {
+      "1": {
+        "label": "高毒、有毒、致癌、致突变、生殖毒性、致敏",
+        "label_en": "Very toxic, toxic, carcinogenic, mutagenic, toxic for reproduction, sensitising"
+      },
+      "2": {
+        "label": "极易燃、高度易燃、易燃气体和液体、石油产品、氧化性、爆炸性、蒸汽、高压气体、闪蒸流体、窒息性",
+        "label_en": "Flammable, petroleum products, oxidising, explosive, steam, pressurised gases, flashing fluids, asphyxiants"
+      },
+      "3": {
+        "label": "腐蚀性、有害、刺激性",
+        "label_en": "Corrosive, harmful, irritant"
+      },
+      "4": {
+        "label": "贮存温度低于闪点、泄漏后仍低于闪点的易燃液体",
+        "label_en": "Flammable liquids stored below flashpoint, and below flash point following release"
+      },
+      "5": {
+        "label": "未分类且不以潜在有害状态贮存",
+        "label_en": "Non-classified and not stored in a potentially harmful state"
+      }
+    },
+    "release_factor_table": {
+      "note": "表 D：管径 × 压力",
+      "line_size_buckets": [
+        "≥20 cm",
+        "5–20 cm",
+        "≤5 cm"
+      ],
+      "pressure_buckets": [
+        ">50 barg",
+        "10–50 barg",
+        "≤10 barg"
+      ],
+      "table": {
+        "≥20 cm": {
+          ">50 barg": "H",
+          "10–50 barg": "H",
+          "≤10 barg": "M"
+        },
+        "5–20 cm": {
+          ">50 barg": "H",
+          "10–50 barg": "M",
+          "≤10 barg": "L"
+        },
+        "≤5 cm": {
+          ">50 barg": "M",
+          "10–50 barg": "L",
+          "≤10 barg": "L"
+        }
+      }
+    },
+    "location_factors": {
+      "H": "处于风险的人数 >10，设备拥挤，可能升级，大火可能造成损坏和多人死亡",
+      "M": "3–10 人，设备不拥挤，储存区或开阔区少量设备，小火",
+      "L": "1–2 人，偏远单台设备，容易控制的小火"
+    },
+    "outcome_factor_table": {
+      "note": "行＝位置因子，列＝释放因子；取交点即结果因子 A/B/C（A 最严重）",
+      "table": {
+        "H": {
+          "H": "A",
+          "M": "B",
+          "L": "B"
+        },
+        "M": {
+          "H": "B",
+          "M": "B",
+          "L": "C"
+        },
+        "L": {
+          "H": "B",
+          "M": "C",
+          "L": "C"
+        }
+      }
+    },
+    "baseline_matrix": {
+      "note": "行＝介质类别 1–5，列＝结果因子 A/B/C",
+      "table": {
+        "1": {
+          "A": "R",
+          "B": "I",
+          "C": "I"
+        },
+        "2": {
+          "A": "R",
+          "B": "I",
+          "C": "II"
+        },
+        "3": {
+          "A": "I",
+          "B": "II",
+          "C": "II"
+        },
+        "4": {
+          "A": "II",
+          "B": "II",
+          "C": "II"
+        },
+        "5": {
+          "A": "II",
+          "B": "III",
+          "C": "III"
+        }
+      }
+    },
+    "result_meaning": {
+      "R": {
+        "category": null,
+        "label": "需进一步考虑",
+        "detail": "判断风险是否可接受，或通过风险削减措施、扩大隔离范围、停车来降低风险（附录 6 第 16 段）"
+      },
+      "I": {
+        "category": "positive",
+        "label": "可靠隔离",
+        "detail": "I 级"
+      },
+      "II": {
+        "category": "proved",
+        "label": "已证实隔离",
+        "detail": "II 级。一般不用 SBB 处理危险物质（第 120 段）"
+      },
+      "III": {
+        "category": "non_proved",
+        "label": "未证实隔离",
+        "detail": "III 级"
+      }
+    }
+  },
+  "hazardous_categories": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

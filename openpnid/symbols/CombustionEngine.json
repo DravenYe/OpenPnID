@@ -1,0 +1,69 @@
+{
+  "key": "CombustionEngine",
+  "shape": "COMBUSTION_ENGINE_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "CombustionEngine",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS1083734",
+  "iso_symbol": null,
+  "label": "内燃机",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Type",
+    "Power",
+    "Speed"
+  ],
+  "ports": [
+    {
+      "name": "shaft",
+      "side": "east",
+      "dx": 9,
+      "dy": 0
+    },
+    {
+      "name": "fuel",
+      "side": "west",
+      "dx": -9,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 9.0,
+      "width": 0.35
+    },
+    {
+      "type": "text",
+      "at": [
+        0.0,
+        0
+      ],
+      "text": "E",
+      "height": 8.549999999999999
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -4.5,
+          -5.0
+        ],
+        [
+          4.5,
+          -5.0
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "OpenPnID 自绘。几何按 ISO 10628 常见画法在 2.5 mm 网格上绘制，未描摹标准图样，因此不声明 ISO 登记号（iso_symbol 为 null）。RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

@@ -1,0 +1,29 @@
+{
+  "key": "nozzle",
+  "shape": "NOZZLE_SHAPE",
+  "element": "Nozzle",
+  "dexpi_class": null,
+  "kind": "annotation",
+  "rdl": null,
+  "iso_symbol": "ISO10628:2012-X8160-A",
+  "label": "管嘴",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [],
+  "ports": [],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [[5, 2.5], [5, -2.5]],
+      "width": 0.4
+    },
+    {
+      "type": "polyline",
+      "points": [[5, 0], [0, 0]],
+      "width": 0.4
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V."
+}

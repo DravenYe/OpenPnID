@@ -1,0 +1,24 @@
+{
+  "key": "direction_of_flow_shape_for_primary_segment",
+  "shape": "DIRECTION_OF_FLOW_SHAPE_FOR_PRIMARY_SEGMENT",
+  "element": "PipeFlowArrow",
+  "dexpi_class": null,
+  "kind": "annotation",
+  "rdl": null,
+  "iso_symbol": null,
+  "label": "流向箭头（主管段）",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [],
+  "ports": [],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [[-2.5, 2.5], [0, 0], [-2.5, -2.5]],
+      "width": 0.5
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V."
+}

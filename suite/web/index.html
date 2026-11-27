@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenPnID</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E %3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%232f6fe4%22/%3E %3Cpath d=%22M3.5 22H28.5%22 stroke=%22%23ffffff%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M7 16.5V27.5L15 16.5V27.5Z%22 fill=%22%232f6fe4%22 stroke=%22%23ffffff%22 stroke-width=%222%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M23.5 22V14%22 stroke=%22%23ffffff%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/%3E %3Ccircle cx=%2223.5%22 cy=%229.5%22 r=%224.3%22 fill=%22%232f6fe4%22 stroke=%22%23ffffff%22 stroke-width=%221.9%22/%3E %3C/svg%3E">
+<link rel="stylesheet" href="/theme.css">
+<script src="/base.js"></script>
+<script src="/i18n.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --nav: #1d2430; --nav-ink: #c9d1dc; --nav-on: #ffffff;
+    --accent: #4f8cff; --line: #d6dae0;
+    --ink: #1f2429; --soft: #5b6670; --card: #ffffff;
+    --todo: var(--accent);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14171c; --ink: #e6e9ee; --soft: #9aa5b1; --card: #1d2229; --line: #2e3642;
+            --ok: #4cc26a; --warn: #e3b04b; --todo: #6ea0ff; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); }
+  body { display: flex; flex-direction: column; font: 13px/1.4 system-ui, "PingFang SC", sans-serif; }
+  nav { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px 0 16px;
+        background: var(--nav); color: var(--nav-ink); flex: none; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--nav-on); margin-right: 14px; letter-spacing: .2px; }
+  .brand b { font-weight: inherit; }
+  .brand span { color: var(--accent); }
+  nav a.tab { color: var(--nav-ink); text-decoration: none; padding: 0 12px; height: 40px;
+              display: flex; align-items: center; border-bottom: 2px solid transparent; }
+  nav a.tab:hover { color: var(--nav-on); }
+  nav a.tab.on { color: var(--nav-on); border-bottom-color: var(--accent); }
+  #tabs { display: flex; align-self: stretch; }
+  nav .gap { flex: 1; }
+  nav a.aux, nav button { color: var(--nav-ink); background: none; border: 1px solid #3a4352;
+        border-radius: 5px; padding: 3px 10px; font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; }
+  nav a.aux { border: 0; }
+  nav a.aux:hover, nav button:hover { color: var(--nav-on); }
+  iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
+  iframe[hidden], #home[hidden] { display: none; }
+
+  /* 总览：现在到哪一步，下一步做什么 */
+  #home { flex: 1; overflow: auto; padding: 28px 16px 48px; color: var(--ink); }
+  #home .wrap { max-width: 760px; margin: 0 auto; }
+  #home h1 { font-size: 20px; margin: 0 0 4px; }
+  #home .sub { color: var(--soft); margin: 0 0 20px; }
+  #next { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--todo);
+          border-radius: 8px; padding: 16px 18px; margin-bottom: 20px; display: flex; gap: 16px; align-items: center; }
+  #next.all-done { border-left-color: var(--ok); }
+  #next .label { font-size: 12px; color: var(--soft); }
+  #next .what { font-size: 16px; font-weight: 600; margin-top: 2px; }
+  #next .grow { flex: 1; }
+  #home button.go { background: var(--todo); color: #fff; border: 0; border-radius: 6px; padding: 8px 16px;
+                    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  #home button.go:disabled { opacity: .6; cursor: default; }
+  #home button.alt { background: none; color: var(--todo); border: 1px solid var(--line); border-radius: 6px;
+                     padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  #steps { list-style: none; margin: 0; padding: 0; }
+  #steps li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--card);
+              border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+  #steps .mark { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center;
+                 font-size: 12px; font-weight: 700; color: #fff; background: var(--soft); }
+  #steps .done .mark { background: var(--ok); }
+  #steps .todo .mark { background: var(--todo); }
+  #steps .skip, #steps .wait { opacity: .62; }
+  #steps .title { font-weight: 600; }
+  #steps .text { color: var(--soft); font-size: 12px; margin-top: 1px; }
+  #steps .body { flex: 1; min-width: 0; }
+  #steps details { margin-top: 8px; }
+  #steps summary { cursor: pointer; color: var(--todo); font-size: 12px; user-select: none; }
+  #steps .items { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+  #steps .item { display: flex; gap: 8px; align-items: baseline; text-align: left; width: 100%;
+                 background: none; border: 1px solid var(--line-soft); border-radius: 6px; padding: 6px 10px;
+                 font: inherit; font-size: 12px; color: var(--ink); cursor: pointer; }
+  #steps .item:hover { border-color: var(--todo); background: var(--accent-soft); }
+  #steps .item .tag { flex: none; font-size: 11px; font-weight: 600; }
+  #steps .item .tag.ok { color: var(--ok); } #steps .item .tag.warn { color: var(--warn); }
+  #steps .item .tag.bad { color: var(--bad); }
+  #steps .item .go { margin-left: auto; flex: none; color: var(--todo); white-space: nowrap; }
+  #steps .more { color: var(--soft); font-size: 12px; padding: 2px 4px; }
+  #home .foot { margin-top: 14px; color: var(--soft); font-size: 12px; display: flex; gap: 10px; align-items: center; }
+  @media (max-width: 640px) { .brand { margin-right: 4px; } nav a.tab { padding: 0 8px; } }
+</style>
+
+<nav>
+  <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" class="logo" aria-hidden="true"> <rect width="32" height="32" rx="7" fill="#2f6fe4"/> <path d="M3.5 22H28.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/> <path d="M7 16.5V27.5L15 16.5V27.5Z" fill="#2f6fe4" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/> <path d="M23.5 22V14" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/> <circle cx="23.5" cy="9.5" r="4.3" fill="#2f6fe4" stroke="#ffffff" stroke-width="1.9"/> </svg><b>Open<span>PnID</span></b></div>
+  <span id="tabs"></span>
+  <span class="gap"></span>
+  <a class="aux" href="/help" target="_blank">使用说明</a>
+  <button type="button" data-lang-toggle data-no-i18n>English</button>
+  <button type="button" id="quitApp" hidden title="关掉 OpenPnID：本机的服务停下，浏览器里的页面就用不了了">退出 OpenPnID</button>
+</nav>
+<main id="home" hidden>
+  <div class="wrap">
+    <h1>现在到哪一步</h1>
+    <p class="sub">把两个模块里正在做的事串成一条线，告诉你下一步该做什么。</p>
+    <div id="next"></div>
+    <ol id="steps"></ol>
+    <div class="foot"><button class="alt" id="refreshHome" type="button">刷新</button>
+      <span>数据来自两个模块里当前打开的图。在别处改了东西，回到这里会自动更新。</span></div>
+  </div>
+</main>
+<iframe id="view" aria-label="模块" hidden></iframe>
+
+<script>
+// 总览是外壳自己的一页，不是模块；其余各页是服务端登记的模块
+const HOME = { id: "home", name: "总览", about: "现在到哪一步，下一步做什么" };
+let modules = [];
+const view = document.getElementById("view");
+const home = document.getElementById("home");
+const everything = () => [HOME, ...modules];
+
+function current() {
+  const id = location.hash.replace(/^#\/?/, "").split("/")[0];
+  return everything().find(m => m.id === id) || HOME;
+}
+
+function show(reload = false) {
+  const m = current();
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.id === m.id));
+  document.title = "OpenPnID · " + I18N.t(m.name);
+  const onHome = m.id === "home";
+  home.hidden = !onHome;
+  view.hidden = onHome;            // 藏起来不卸载：回来时模块里正在做的事还在
+  if (onHome) { refreshHome(); return; }
+  const url = new URL(m.url, location.href).pathname;
+  // 同一个模块不重复载入，免得丢掉里面正在做的事；要求重载才重载
+  const shown = new URL(view.src || "about:blank", location.href).pathname;
+  if (shown !== url) view.src = m.url;
+  else if (reload === true) view.contentWindow.location.reload();
+}
+
+// 跳转时带的"定位到哪个对象"：等目标页面载好再交给它
+let pendingFocus = null;
+function deliverFocus() {
+  if (!pendingFocus || current()?.id !== pendingFocus.module) return;
+  try { view.contentWindow.postMessage({ type: "focus", ...pendingFocus.focus }, location.origin); }
+  catch (e) { return; }
+  pendingFocus = null;
+}
+
+// 切到某一页。reload 用于刚把数据送过去、要让对方重新读。
+function navigate(id, reload = false, focus = null) {
+  if (!everything().some(m => m.id === id)) return;
+  const same = location.hash === "#/" + id;
+  pendingFocus = focus ? { module: id, focus } : null;
+  location.hash = "#/" + id;                    // 换页：hashchange 会载入新页面，本来就是新读的
+  if (same) { show(reload); if (!reload) deliverFocus(); }   // 已经在那一页：哈希没变，要重载得自己来
+}
+
+// 外壳语言变了，里面的页面和标签页标题一起跟着变
+window.addEventListener("i18n-change", ev => {
+  try { view.contentWindow.I18N?.set(ev.detail); } catch (e) { /* 还没载入完 */ }
+  show();
+});
+view.addEventListener("load", () => {
+  deliverFocus();
+  try { if (view.contentWindow.I18N?.lang !== I18N.lang) view.contentWindow.I18N.set(I18N.lang); }
+  catch (e) { /* 同源，正常不会走到这里 */ }
+});
+
+// 模块之间的跳转：模块发消息，外壳切页
+window.addEventListener("message", ev => {
+  if (ev.origin !== location.origin || ev.data?.type !== "open-module") return;
+  navigate(ev.data.id, ev.data.reload === true, ev.data.focus);
+});
+
+/* ---------- 总览 ---------- */
+
+const getJSON = async url => {
+  try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; }
+};
+
+// 隔离方案里还有几项阻断。和隔离页顶部的数字同一个算法，两边对得上。
+function isolationBlockers(plan) {
+  const missing = new Set(), others = [];
+  for (const v of plan.validation || []) {
+    if (v.severity === "info") continue;
+    if (v.severity === "blocking" && /缺少必填项/.test(v.detail)) missing.add(v.point_id);
+    else if (v.severity === "blocking") others.push(v);
+  }
+  return (plan.unresolved_issues || []).length + missing.size + others.length
+       + ((plan.completeness || {}).topology_issues || []).length;
+}
+
+// 阻断项逐条列出。归并规则和 isolationBlockers 一样（缺必填项按隔离点合并），条数必须相等。
+function blockerItems(plan) {
+  const out = [], missing = {};
+  const boundary = id => {
+    const src = ((plan.boundary_analysis || []).find(b => b.boundary_id === id) || {}).energy_source || {};
+    return { id: src.proteus_id || null, tag: (src.tag || "").replace(/\[.*\]$/, "") || null };
+  };
+  for (const t of (plan.completeness || {}).topology_issues || [])
+    out.push({ tag: "拓扑", text: t.detail, run: () => navigate("isolation") });
+  for (const i of plan.unresolved_issues || [])
+    out.push({ tag: i.issue_id, text: i.detail, to: "在建模页看",
+               run: () => navigate("modeler", false, boundary(i.boundary_ref)) });
+  for (const v of plan.validation || []) {
+    if (v.severity === "info") continue;
+    if (v.severity === "blocking" && /缺少必填项/.test(v.detail))
+      (missing[v.point_id] ??= []).push(v.detail.replace(/^缺少必填项「|」.*$/g, ""));
+    else if (v.severity === "blocking")
+      out.push({ tag: v.point_id || "阻断", text: v.detail, run: () => navigate("isolation") });
+  }
+  for (const [point, names] of Object.entries(missing))
+    out.push({ tag: point === "null" ? "方案" : point, text: `${names.length} 项必填未填：${names.join("、")}`,
+               run: () => navigate("isolation") });
+  return out;
+}
+
+async function collect() {
+  const [drawing, check, review, iso] = await Promise.all([
+    getJSON("/m/modeler/api/drawing"), getJSON("/m/modeler/api/check?profile=isolation"),
+    getJSON("/m/modeler/api/cad/review"), getJSON("/m/isolation/api/state")]);
+  return { drawing, check, review, iso };
+}
+
+function buildSteps({ drawing, check, review, iso }) {
+  const out = [];
+  const go = id => () => navigate(id);
+
+  const hasDrawing = !!drawing && (drawing.items || []).length > 0;
+  out.push({ title: "图纸",
+    state: hasDrawing ? "done" : "todo",
+    text: hasDrawing ? `${drawing.drawing_no} · ${drawing.items.length} 个对象` : "还没有图：导入 CAD 或 DEXPI，或者直接画",
+    action: hasDrawing ? null : { label: "去建模", run: go("modeler") } });
+
+  if (review && review.open) {
+    const left = (review.items || []).length;
+    out.push({ title: "确认 CAD 识别结果",
+      state: left ? "todo" : "done",
+      text: left ? `还剩 ${left} 项待确认` : "全部确认完了",
+      action: left ? { label: "去确认", run: go("modeler") } : null });
+  } else {
+    out.push({ title: "确认 CAD 识别结果", state: "skip", text: "这张图不是从 CAD 导入的，不用这一步" });
+  }
+
+  if (check) {
+    // 没有"不过关"的维度就算过：有保留也算，可补的在文字里提示，不拦着往下走
+    const failing = (check.blocked || []).length;
+    const fixable = (check.actions || []).length + (check.extra_actions || 0);
+    const text = failing
+      ? (fixable ? `${check.verdict}：还有 ${fixable} 处要补` : `${check.verdict}：${check.blocked.join("、")}不过关`)
+      : (fixable ? `${check.verdict}，还有 ${fixable} 处可以补` : check.verdict);
+    const items = (check.dimensions || []).map(d => ({
+      tag: d.mark, kind: d.ok ? "ok" : d.blocks ? "bad" : "warn", text: `${d.name}：${d.summary}`,
+      run: () => navigate("modeler") }));
+    for (const a of check.actions || [])
+      items.push({ tag: {blocking: "拦路", major: "重要", minor: "次要"}[a.severity] || "", kind: a.severity === "blocking" ? "bad" : "warn",
+                   text: a.detail, to: a.ref ? "在建模页看" : "",
+                   run: () => navigate("modeler", false, a.ref ? { id: a.ref, tag: null } : null) });
+    if (check.extra_actions) items.push({ more: `…… 另有 ${check.extra_actions} 处，在建模页体检里看` });
+    out.push({ title: "体检", state: failing ? "todo" : "done", text, items,
+      action: failing ? { label: "去看", run: go("modeler") } : null });
+  }
+
+  const sent = !!iso && !!drawing && (iso.drawing_name || "").startsWith(suiteStem(drawing.drawing_no) + "-");
+  if (iso) {
+    out.push({ title: "送进隔离模块",
+      state: sent ? "done" : (hasDrawing ? "todo" : "wait"),
+      text: sent ? `已送入：${iso.drawing_name}` : "这张图还没有送进隔离模块",
+      action: !hasDrawing ? null : { label: sent ? "改过图了，重新送" : "送过去", alt: sent,
+        run: async () => { const r = await sendDrawingToIsolation(); if (r.ok) navigate("isolation", true); } } });
+
+    const blockers = sent ? isolationBlockers(iso.plan || {}) : null;
+    out.push({ title: "处理阻断项",
+      state: !sent ? "wait" : blockers ? "todo" : "done",
+      items: sent && blockers ? blockerItems(iso.plan || {}) : [],
+      text: !sent ? "先把图送进隔离模块" : blockers ? `还有 ${blockers} 项阻断，方案还不能用` : "没有阻断项",
+      action: sent && blockers ? { label: "去处理", run: go("isolation") } : null });
+
+    out.push({ title: "导出方案",
+      state: sent && !blockers ? "todo" : "wait",
+      text: sent && !blockers ? "方案完整，可以导出图、清单和 JSON" : "阻断项处理完以后才能导出",
+      action: sent && !blockers ? { label: "去导出", run: go("isolation") } : null });
+  }
+  return out;
+}
+
+const openSteps = new Set();       // 刷新总览时，展开着的明细保持展开
+
+function renderHome(data) {
+  const steps = buildSteps(data);
+  const marks = { done: "✓", todo: "→", skip: "–", wait: "·" };
+  const el = document.getElementById("steps");
+  el.innerHTML = "";
+  steps.forEach((st, i) => {
+    const li = document.createElement("li");
+    li.className = st.state;
+    li.innerHTML = `<span class="mark">${marks[st.state]}</span>
+      <div class="body"><div class="title"></div><div class="text"></div></div>`;
+    li.querySelector(".title").textContent = `${i + 1}. ${st.title}`;
+    li.querySelector(".text").textContent = st.text;
+    if (st.items && st.items.length) {
+      const det = document.createElement("details");
+      det.open = openSteps.has(st.title);
+      det.addEventListener("toggle", () => det.open ? openSteps.add(st.title) : openSteps.delete(st.title));
+      const sum = document.createElement("summary");
+      sum.textContent = `看明细：${st.items.filter(x => !x.more).length} 条`;
+      det.appendChild(sum);
+      const box = document.createElement("div"); box.className = "items";
+      for (const it of st.items) {
+        if (it.more) { const m = document.createElement("div"); m.className = "more"; m.textContent = it.more; box.appendChild(m); continue; }
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "item";
+        const tag = document.createElement("span"); tag.className = "tag " + (it.kind || ""); tag.textContent = it.tag || "";
+        const text = document.createElement("span"); text.textContent = it.text;
+        b.append(tag, text);
+        const go = document.createElement("span"); go.className = "go"; go.textContent = (it.to || "去看") + " →";
+        b.appendChild(go);
+        b.onclick = it.run;
+        box.appendChild(b);
+      }
+      det.appendChild(box);
+      li.querySelector(".body").appendChild(det);
+    }
+    if (st.action) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = st.action.alt ? "alt" : "go"; b.textContent = st.action.label;
+      b.onclick = async () => { b.disabled = true; try { await st.action.run(); } finally { b.disabled = false; } };
+      li.appendChild(b);
+    }
+    el.appendChild(li);
+  });
+
+  // 下一步：第一个还没做完的
+  const next = steps.find(st => st.state === "todo");
+  const box = document.getElementById("next");
+  box.className = next ? "" : "all-done";
+  box.innerHTML = `<div class="grow"><div class="label"></div><div class="what"></div></div>`;
+  box.querySelector(".label").textContent = next ? "下一步" : "";
+  box.querySelector(".what").textContent = next ? `${next.title}：${next.text}` : "全部做完了";
+  if (next && next.action) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "go"; b.textContent = next.action.label;
+    b.onclick = async () => { b.disabled = true; try { await next.action.run(); } finally { b.disabled = false; } };
+    box.appendChild(b);
+  }
+}
+
+let homeToken = 0;
+async function refreshHome() {
+  const mine = ++homeToken;
+  const data = await collect();
+  if (mine === homeToken && current().id === "home") renderHome(data);   // 别让慢的旧结果盖掉新的
+}
+document.getElementById("refreshHome").onclick = refreshHome;
+addEventListener("focus", () => { if (current().id === "home") refreshHome(); });
+
+// Started as the desktop app there is no terminal to press Ctrl+C in:
+// the page offers to stop it.
+fetch("/api/app").then(r => r.json()).then(app => {
+  const quit = document.getElementById("quitApp");
+  if (!app.desktop) return;
+  quit.hidden = false;
+  quit.onclick = async () => {
+    if (!confirm("退出 OpenPnID？没保存的图请先点“保存工程”。")) return;
+    await fetch("/api/quit", {method: "POST"}).catch(() => {});
+    document.body.innerHTML = '<p style="padding:40px;font:15px system-ui">OpenPnID 已退出，可以关掉这个页面了。</p>';
+  };
+}).catch(() => {});
+
+(async () => {
+  modules = await (await fetch("/api/modules")).json();
+  const tabs = document.getElementById("tabs");
+  for (const m of everything()) {
+    const a = document.createElement("a");
+    a.className = "tab"; a.href = "#/" + m.id; a.dataset.id = m.id;
+    a.textContent = m.name; a.title = m.about;
+    tabs.appendChild(a);
+  }
+  addEventListener("hashchange", () => show());     // 别把事件对象当成 reload 传进去
+  show();
+})();
+</script>
+</html>

@@ -1,0 +1,64 @@
+{
+  "key": "piping_insulated",
+  "shape": "PIPING_INSULATED_SHAPE",
+  "element": "InsulationSymbol",
+  "dexpi_class": null,
+  "kind": "annotation",
+  "rdl": null,
+  "iso_symbol": "ISO10628:2012-X322-A",
+  "label": "保温标记",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [],
+  "ports": [],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [[-15, 2.5], [15, 2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[-15, -2.5], [15, -2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[-15, 0], [-12.5, 2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[-12.5, -2.5], [-7.5, 2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[-7.5, -2.5], [-2.5, 2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[-2.5, -2.5], [2.5, 2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[2.5, -2.5], [7.5, 2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[7.5, -2.5], [12.5, 2.5]],
+      "width": 0.2
+    },
+    {
+      "type": "polyline",
+      "points": [[12.5, -2.5], [15, 0]],
+      "width": 0.2
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V."
+}

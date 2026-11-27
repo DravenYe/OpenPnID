@@ -1,0 +1,88 @@
+# 塔顶冷凝回流。位置单位 mm，从放置点（塔的中心）量起，Y 向上。
+name: column_overhead_reflux
+label: 塔顶冷凝回流
+description: >-
+  塔顶气相进冷凝器（循环水冷却），冷凝液进回流罐，回流泵送出后分成两路：
+  一路回流回塔（FIC 调回流量），一路采出（LIC 按回流罐液位调采出量）；回流泵一用一备，回流罐放空去火炬，
+  泵和罐底排净加盲法兰。进料、塔釜和再沸器返回用跨图符留口。配置是本工具给的起点，按项目改。
+params:
+  - {key: unit, label: 单元号（位号数字）, default: "501"}
+  - {key: valve_prefix, label: 手动阀和止回阀位号前缀, default: "V-{unit}"}
+  - {key: service, label: 用途, default: "精馏塔"}
+  - {key: fluid, label: 塔顶介质代号, default: "P"}
+  - {key: piping_class, label: 管道等级, default: "A1B"}
+  - {key: feed, label: 进料来自, default: "E-401"}
+  - {key: bottoms, label: 塔釜去往, default: "P-502"}
+  - {key: reboiler, label: 再沸器返回来自, default: "E-502"}
+  - {key: product, label: 塔顶采出去往, default: "T-601"}
+  - {key: line_overhead, label: 塔顶气管线号, default: "P-{unit}-01"}
+  - {key: line_reflux, label: 回流管线号, default: "P-{unit}-02"}
+  - {key: line_product, label: 采出管线号, default: "P-{unit}-03"}
+  - {key: dn, label: 液相口径 DN, default: "50"}
+  - {key: dn_vapour, label: 塔顶气口径 DN, default: "200"}
+  - {key: control, label: 回流和采出调节, default: "yes", choices: ["yes", "no"]}
+items:
+  - {id: c,    class: ProcessColumn,               at: [0, 0],      tag: "C-{unit}", attrs: {Service: "{service}"}}
+  - {id: feed, class: FlowInPipeOffPageConnector,  at: [-60, 0],    tag: "from-{feed}"}
+  - {id: btm,  class: FlowOutPipeOffPageConnector, at: [40, -70],   tag: "to-{bottoms}"}
+  - {id: reb,  class: FlowInPipeOffPageConnector,  at: [50, -37.5], tag: "from-{reboiler}"}
+  - {id: e,    class: TubularHeatExchanger,        at: [60, 75],    tag: "E-{unit}", attrs: {Service: "塔顶冷凝器", TubeSide: "{fluid}", ShellSide: "CW"}}
+  - {id: cws,  class: FlowInPipeOffPageConnector,  at: [30, 50],    tag: "from-CWS-{unit}"}
+  - {id: cwr,  class: FlowOutPipeOffPageConnector, at: [95, 100],   tag: "to-CWR-{unit}"}
+  - {id: d,    class: PressureVessel,              at: [130, 60],   tag: "V-{unit}", attrs: {Service: "回流罐"},
+     nozzles: [{name: lt, side: east, at: [22.5, 0]}]}
+  - {id: flare, class: FlowOutPipeOffPageConnector, at: [175, 90],  tag: "to-FL-{unit}"}
+  - {id: dv,   class: GateValve,                   at: [115, 35],   tag: "{valve_prefix}05", rotation: 270}
+  - {id: dbf,  class: BlindFlange,                 at: [115, 25]}
+  - {id: tee_s, class: PipeTee,                    at: [130, 35]}
+  - {id: p,    class: CentrifugalPump,             at: [150, 20],   tag: "P-{unit}A", attrs: {Service: "回流泵"}}
+  - {id: pv,   class: GateValve,                   at: [150, 5],    tag: "{valve_prefix}06", rotation: 270}
+  - {id: pbf,  class: BlindFlange,                 at: [150, -5]}
+  - {id: ck,   class: SwingCheckValve,             at: [172, 20],   tag: "{valve_prefix}07"}
+  - {id: v2,   class: GateValve,                   at: [190, 20],   tag: "{valve_prefix}02"}
+  - {id: pb,   class: CentrifugalPump,             at: [150, -30],  tag: "P-{unit}B", attrs: {Service: "回流泵（备用）", Spare: "P-{unit}A"}}
+  - {id: pvb,  class: GateValve,                   at: [150, -45],  tag: "{valve_prefix}09", rotation: 270}
+  - {id: pbfb, class: BlindFlange,                 at: [150, -55]}
+  - {id: ckb,  class: SwingCheckValve,             at: [172, -30],  tag: "{valve_prefix}10"}
+  - {id: v2b,  class: GateValve,                   at: [190, -30],  tag: "{valve_prefix}08"}
+  - {id: tee_m, class: PipeTee,                    at: [205, 20]}
+  - {id: tee,  class: PipeTee,                     at: [225, 20]}
+  - {id: fv,   class: GlobeValve,                  at: [225, 45],   tag: "FV-{unit}", rotation: 90, actuated: true, when: control}
+  - {id: lv,   class: GlobeValve,                  at: [250, 20],   tag: "LV-{unit}", actuated: true, when: control}
+  - {id: prod, class: FlowOutPipeOffPageConnector, at: [280, 20],   tag: "to-{product}"}
+pipes:
+  - {from: feed.out,     to: c.feed,            line: "P-{unit}-00", dn: "{dn}"}
+  - {from: c.bottoms,    to: btm.in,            line: "P-{unit}-04", dn: "{dn}"}
+  - {from: reb.out,      to: c.reboiler_return, line: "P-{unit}-05", dn: "{dn_vapour}"}
+  - {id: ovhd, from: c.overhead, to: e.tube_in, line: "{line_overhead}", dn: "{dn_vapour}"}
+  - {from: e.tube_out,   to: d.in,              line: "{line_overhead}", dn: "{dn}"}
+  - {from: cws.out,      to: e.shell_in,        line: "CW-{unit}-01", dn: "100", fluid: "CW"}
+  - {from: e.shell_out,  to: cwr.in,            line: "CW-{unit}-01", dn: "100", fluid: "CW"}
+  - {from: d.vent,       to: flare.in,          line: "FL-{unit}-01", dn: "50", fluid: "FL"}
+  - {from: d.drain,      to: dv.in,             line: "{line_reflux}", dn: "25"}
+  - {from: dv.out,       to: dbf.in,            line: "{line_reflux}", dn: "25"}
+  - {from: d.out,        to: tee_s.c,           line: "{line_reflux}", dn: "{dn}"}
+  - {from: tee_s.b,      to: p.suction,         line: "{line_reflux}", dn: "{dn}"}
+  - {from: tee_s.d,      to: pb.suction,        line: "{line_reflux}", dn: "{dn}"}
+  - {from: p.drain,      to: pv.in,             line: "{line_reflux}", dn: "20"}
+  - {from: pv.out,       to: pbf.in,            line: "{line_reflux}", dn: "20"}
+  - {from: pb.drain,     to: pvb.in,            line: "{line_reflux}", dn: "20"}
+  - {from: pvb.out,      to: pbfb.in,           line: "{line_reflux}", dn: "20"}
+  - {from: p.discharge,  to: ck.in,             line: "{line_reflux}", dn: "{dn}"}
+  - {from: ck.out,       to: v2.in,             line: "{line_reflux}", dn: "{dn}"}
+  - {from: v2.out,       to: tee_m.a,           line: "{line_reflux}", dn: "{dn}"}
+  - {from: pb.discharge, to: ckb.in,            line: "{line_reflux}", dn: "{dn}"}
+  - {from: ckb.out,      to: v2b.in,            line: "{line_reflux}", dn: "{dn}"}
+  - {from: v2b.out,      to: tee_m.d,           line: "{line_reflux}", dn: "{dn}"}
+  - {from: tee_m.b,      to: tee.a,             line: "{line_reflux}", dn: "{dn}"}
+  - {id: reflux, from: tee.c, to: fv.in,        line: "{line_reflux}", dn: "{dn}", when: control}
+  - {from: fv.out,       to: c.reflux,          line: "{line_reflux}", dn: "{dn}", when: control}
+  - {id: reflux, from: tee.c, to: c.reflux,     line: "{line_reflux}", dn: "{dn}", unless: control}
+  - {from: tee.b,        to: lv.in,             line: "{line_product}", dn: "{dn}", when: control}
+  - {from: lv.out,       to: prod.in,           line: "{line_product}", dn: "{dn}", when: control}
+  - {from: tee.b,        to: prod.in,           line: "{line_product}", dn: "{dn}", unless: control}
+bubbles:
+  - {tag: "PI-{unit}",  at: [-20, 80], measures: ovhd}
+  - {tag: "FIC-{unit}", at: [250, 50], measures: reflux, drives: fv, panel: true, when: control}
+  - {tag: "LIC-{unit}", at: [165, 70], measures: d, port: lt, drives: lv, panel: true, when: control}
+  - {tag: "LI-{unit}",  at: [165, 70], measures: d, port: lt, unless: control}

@@ -1,0 +1,319 @@
+{
+ "GateValve": {
+  "full": "Plant::Piping::GateValve",
+  "page": 326,
+  "rdl": "http://data.posccaesar.org/rdl/RDS416519",
+  "definition": "A valve that is a valve where the closure member is a gate or disc with a linear motion parallel, or nearly parallel, to the plane of flat seats, which are transverse to the direction of flow (from http://data.posccaesar.org/rdl/RDS416519).",
+  "supertypes": [
+   "OperatedValve"
+  ],
+  "subtypes": []
+ },
+ "BallValve": {
+  "full": "Plant::Piping::BallValve",
+  "page": 307,
+  "rdl": "http://data.posccaesar.org/rdl/RDS416654",
+  "definition": "A rotary valve that has a ball closure member (from http://data.posccaesar.org/rdl/RDS416654).",
+  "supertypes": [
+   "OperatedValve"
+  ],
+  "subtypes": []
+ },
+ "GlobeValve": {
+  "full": "Plant::Piping::GlobeValve",
+  "page": 327,
+  "rdl": "http://data.posccaesar.org/rdl/RDS416204",
+  "definition": "A valve that is a valve where the closure member is a disc or piston operating with linear motion normal to the flat or shaped seat (from http://data.posccaesar.org/rdl/RDS416204).",
+  "supertypes": [
+   "OperatedValve"
+  ],
+  "subtypes": []
+ },
+ "SwingCheckValve": {
+  "full": "Plant::Piping::SwingCheckValve",
+  "page": 409,
+  "rdl": "http://data.posccaesar.org/rdl/RDS610424",
+  "definition": "A check valve that is a check valve where the closure member is a disc which swings freely on a hinge and which opens automatically when flow is established and closes automatically when flow ceases or is reversed (from http://data.posccaesar.org/rdl/RDS610424).",
+  "supertypes": [
+   "CheckValve"
+  ],
+  "subtypes": []
+ },
+ "SpringLoadedGlobeSafetyValve": {
+  "full": "Plant::Piping::SpringLoadedGlobeSafetyValve",
+  "page": 405,
+  "rdl": "http://sandbox.dexpi.org/rdl/SpringLoadedGlobeSafetyValve",
+  "definition": "A spring-loaded globe safety valve.",
+  "supertypes": [
+   "SafetyValveOrFitting"
+  ],
+  "subtypes": []
+ },
+ "LineBlind": {
+  "full": "Plant::Piping::LineBlind",
+  "page": 334,
+  "rdl": "http://data.posccaesar.org/rdl/RDS280034",
+  "definition": "A functional unit used to blind off a process stream (from http://data.posccaesar.org/rdl/RDS280034).",
+  "supertypes": [
+   "PipeFitting"
+  ],
+  "subtypes": []
+ },
+ "ActuatingSystem": {
+  "full": "Plant::Instrumentation::ActuatingSystem",
+  "page": 247,
+  "rdl": "http://sandbox.dexpi.org/rdl/ActuatingSystem",
+  "definition": "An assembly of artefacts that is designed to fulfill an ActuatingFunction.",
+  "supertypes": [
+   "ConceptualObject",
+   "TechnicalItem"
+  ],
+  "subtypes": []
+ },
+ "OperatedValve": {
+  "full": "Plant::Piping::OperatedValve",
+  "page": 336,
+  "rdl": "http://data.posccaesar.org/rdl/RDS11141590",
+  "definition": "A valve that includes an external means of operation. (E.g. handwheel / lever / actuator.)",
+  "supertypes": [
+   "PipingComponent"
+  ],
+  "subtypes": [
+   "AngleBallValve",
+   "AngleGlobeValve",
+   "AnglePlugValve",
+   "AngleValve",
+   "BallValve",
+   "ButterflyValve",
+   "GateValve",
+   "GlobeValve",
+   "NeedleValve",
+   "PlugValve",
+   "StraightwayValve"
+  ]
+ },
+ "CheckValve": {
+  "full": "Plant::Piping::CheckValve",
+  "page": 311,
+  "rdl": "http://data.posccaesar.org/rdl/RDS292229",
+  "definition": "A valve that permits fluid to flow in one direction only (from http://data.posccaesar.org/rdl/RDS292229).",
+  "supertypes": [
+   "PipingComponent"
+  ],
+  "subtypes": [
+   "GlobeCheckValve",
+   "SwingCheckValve"
+  ]
+ },
+ "SafetyValveOrFitting": {
+  "full": "Plant::Piping::SafetyValveOrFitting",
+  "page": 395,
+  "rdl": "http://sandbox.dexpi.org/rdl/SafetyValveOrFitting",
+  "definition": "A safety valve or fitting.",
+  "supertypes": [
+   "PipingComponent"
+  ],
+  "subtypes": [
+   "BreatherValve",
+   "FlameArrestor",
+   "RuptureDisc",
+   "SpringLoadedAngleGlobeSafetyValve",
+   "SpringLoadedGlobeSafetyValve"
+  ]
+ },
+ "PipeFitting": {
+  "full": "Plant::Piping::PipeFitting",
+  "page": 343,
+  "rdl": "http://sandbox.dexpi.org/rdl/PipeFitting",
+  "definition": "A pipe fitting.",
+  "supertypes": [
+   "PipingComponent"
+  ],
+  "subtypes": [
+   "BlindFlange",
+   "ClampedFlangeCoupling",
+   "Compensator",
+   "ConicalStrainer",
+   "Flange",
+   "FlangedConnection",
+   "Funnel",
+   "Hose",
+   "IlluminatedSightGlass",
+   "InLineMixer",
+   "LineBlind",
+   "Penetration",
+   "PipeCoupling",
+   "PipeFlangeSpacer",
+   "PipeFlangeSpade",
+   "PipeReducer",
+   "PipeTee",
+   "RestrictionOrifice",
+   "Sensorwell",
+   "SightGlass",
+   "Silencer",
+   "SteamTrap"
+  ]
+ },
+ "PersistentIdentifier": {
+  "full": "Core::PersistentIdentifier",
+  "page": 137,
+  "rdl": null,
+  "definition": "A persistent context-dependent identifier for a ConceptualObject.",
+  "supertypes": [],
+  "subtypes": []
+ },
+ "PipingNetworkSegment": {
+  "full": "Plant::Piping::PipingNetworkSegment",
+  "page": 362,
+  "rdl": "http://data.posccaesar.org/rdl/RDS267704",
+  "definition": null,
+  "supertypes": [
+   "ActuatingElectricalLocation",
+   "ConceptualObject",
+   "SensingLocation"
+  ],
+  "subtypes": [],
+  "ordered": {
+   "Items": {
+    "ordered": "no",
+    "page": 367
+   },
+   "Connections": {
+    "ordered": "no",
+    "page": 365
+   }
+  }
+ },
+ "SignalConveyingFunction": {
+  "full": "Plant::Instrumentation::SignalConveyingFunction",
+  "page": 289,
+  "rdl": "http://sandbox.dexpi.org/rdl/SignalConveyingFunction",
+  "definition": "A function for conveying a signal.",
+  "supertypes": [
+   "ConceptualObject"
+  ],
+  "subtypes": [
+   "MeasuringLineFunction",
+   "SignalLineFunction"
+  ]
+ },
+ "Pipe": {
+  "full": "Plant::Piping::Pipe",
+  "page": 342,
+  "rdl": null,
+  "definition": "An elementary piece of piping, i.e., not interrupted by any item.",
+  "supertypes": [
+   "ConceptualObject",
+   "PipingConnection"
+  ],
+  "subtypes": []
+ },
+ "PipingConnection": {
+  "full": "Plant::Piping::PipingConnection",
+  "page": 361,
+  "rdl": null,
+  "definition": "An elementary connection between two piping items.",
+  "supertypes": [],
+  "subtypes": [
+   "DirectPipingConnection",
+   "Pipe"
+  ]
+ },
+ "PipeTee": {
+  "full": "Plant::Piping::PipeTee",
+  "page": 356,
+  "rdl": "http://data.posccaesar.org/rdl/RDS427724",
+  "definition": "An ‘artefact’ that has three piping ends in T-shape, including a branch at 90 degrees (from http://data.posccaesar.org/ rdl/RDS427724).",
+  "supertypes": [
+   "PipeFitting"
+  ],
+  "subtypes": []
+ },
+ "MeasuringLineFunction": {
+  "full": "Plant::Instrumentation::MeasuringLineFunction",
+  "page": 260,
+  "rdl": "http://sandbox.dexpi.org/rdl/MeasuringLineFunction",
+  "definition": "Information flow function for measured values.",
+  "supertypes": [
+   "SignalConveyingFunction"
+  ],
+  "subtypes": []
+ },
+ "SignalLineFunction": {
+  "full": "Plant::Instrumentation::SignalLineFunction",
+  "page": 294,
+  "rdl": "http://sandbox.dexpi.org/rdl/SignalLineFunction",
+  "definition": "Information flow function for signals.",
+  "supertypes": [
+   "SignalConveyingFunction"
+  ],
+  "subtypes": []
+ },
+ "SignalConveyingFunctionSource": {
+  "full": "Plant::Instrumentation::SignalConveyingFunctionSource",
+  "page": 293,
+  "rdl": null,
+  "definition": "An object than can act as the Source of a SignalConveyingFunction.",
+  "supertypes": [],
+  "subtypes": [
+   "ActuatingFunction",
+   "FlowInSignalOffPageConnector",
+   "ProcessInstrumentationFunction",
+   "ProcessSignalGeneratingFunction"
+  ]
+ },
+ "SignalConveyingFunctionTarget": {
+  "full": "Plant::Instrumentation::SignalConveyingFunctionTarget",
+  "page": 293,
+  "rdl": null,
+  "definition": "An object than can act as the Target of a SignalConveyingFunction.",
+  "supertypes": [],
+  "subtypes": [
+   "ActuatingElectricalFunction",
+   "ActuatingFunction",
+   "FlowOutSignalOffPageConnector",
+   "ProcessInstrumentationFunction"
+  ]
+ },
+ "ProcessInstrumentationFunction": {
+  "full": "Plant::Instrumentation::ProcessInstrumentationFunction",
+  "page": 276,
+  "rdl": "http://sandbox.dexpi.org/rdl/ProcessInstrumentationFunction",
+  "definition": "A requirement for instrumentation and/or control structures relating to Process Engineering.",
+  "supertypes": [
+   "ConceptualObject",
+   "SignalConveyingFunctionSource",
+   "SignalConveyingFunctionTarget",
+   "TechnicalItem"
+  ],
+  "subtypes": [
+   "ProcessControlFunction",
+   "ProcessSafetyFunction"
+  ]
+ },
+ "ProcessSignalGeneratingFunction": {
+  "full": "Plant::Instrumentation::ProcessSignalGeneratingFunction",
+  "page": 285,
+  "rdl": "http://sandbox.dexpi.org/rdl/ProcessSignalGeneratingFunction",
+  "definition": "A function for instrumentation and/or control structures relating to Process Engineering.",
+  "supertypes": [
+   "ConceptualObject",
+   "SignalConveyingFunctionSource",
+   "TechnicalItem"
+  ],
+  "subtypes": []
+ },
+ "ActuatingFunction": {
+  "full": "Plant::Instrumentation::ActuatingFunction",
+  "page": 245,
+  "rdl": "http://sandbox.dexpi.org/rdl/ActuatingFunction",
+  "definition": "A function for acting control structures relating to the process.",
+  "supertypes": [
+   "ConceptualObject",
+   "SignalConveyingFunctionSource",
+   "SignalConveyingFunctionTarget",
+   "TechnicalItem"
+  ],
+  "subtypes": []
+ }
+}

@@ -1,0 +1,83 @@
+{
+  "key": "BallValve",
+  "shape": "BALL_VALVE_SHAPE",
+  "element": "PipingComponent",
+  "dexpi_class": "BallValve",
+  "kind": "piping_component",
+  "rdl": "http://data.posccaesar.org/rdl/RDS416654",
+  "iso_symbol": "ISO10628:2012-X8071-A",
+  "label": "球阀",
+  "role": "isolatable",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Size",
+    "PipingClass",
+    "Material"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": -5,
+      "dy": 0
+    },
+    {
+      "name": "out",
+      "side": "east",
+      "dx": 5,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -5,
+          2.5
+        ],
+        [
+          5,
+          -2.5
+        ],
+        [
+          5,
+          2.5
+        ],
+        [
+          -5,
+          -2.5
+        ],
+        [
+          -5,
+          2.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 2.5,
+      "width": 0.25,
+      "fill": "white"
+    },
+    {
+      "type": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 2.5,
+      "width": 0.25
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V. RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

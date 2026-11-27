@@ -1,0 +1,45 @@
+{
+  "key": "PipeTee",
+  "shape": null,
+  "element": "PipingComponent",
+  "dexpi_class": "PipeTee",
+  "kind": "piping_component",
+  "rdl": "http://data.posccaesar.org/rdl/RDS427724",
+  "iso_symbol": null,
+  "label": "三通/四通节点",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Size"
+  ],
+  "ports": [
+    {
+      "name": "a",
+      "side": "west",
+      "dx": -8,
+      "dy": 0
+    },
+    {
+      "name": "b",
+      "side": "east",
+      "dx": 8,
+      "dy": 0
+    },
+    {
+      "name": "c",
+      "side": "north",
+      "dx": 0,
+      "dy": 8
+    },
+    {
+      "name": "d",
+      "side": "south",
+      "dx": 0,
+      "dy": -8
+    }
+  ],
+  "geometry": [],
+  "rdl_verified": true,
+  "source": "OpenPnID。三通本身不画符号，由相交的工艺线画出，因此没有几何、也没有 ShapeCatalogue 条目。此前挂着 ISO10628:2012-X8069-A，该号不在 DEXPI C01 参考图里，看形式像是在截止阀的 X8068 上加一，无从核实，已删。RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行）。"
+}

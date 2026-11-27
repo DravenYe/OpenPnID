@@ -1,0 +1,68 @@
+{
+  "key": "FlowOutPipeOffPageConnector",
+  "shape": "ARROW_FOR_OUTLET_OF_ESSENTIAL_SUBSTANCES_SHAPE",
+  "element": "PipeOffPageConnector",
+  "dexpi_class": "FlowOutPipeOffPageConnector",
+  "kind": "off_page",
+  "rdl": "http://sandbox.dexpi.org/rdl/FlowOutPipeOffPageConnector",
+  "iso_symbol": null,
+  "label": "跨页离开",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Fluid"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": 0,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          -2.5
+        ],
+        [
+          0,
+          2.5
+        ],
+        [
+          5,
+          2.5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          5,
+          -5
+        ],
+        [
+          5,
+          -2.5
+        ],
+        [
+          0,
+          -2.5
+        ]
+      ],
+      "width": 0.2
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V. RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

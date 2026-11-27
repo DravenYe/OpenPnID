@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSG 253 方法论</title>
+<style>
+:root{--bg:#fbfaf6;--ink:#1f2328;--dim:#5f6670;--line:#dcd8cc;--card:#fff;--accent:#1d5fa8;--soft:#eef3f9;--warn:#8a5a00;--warnbg:#fdf4e1;--bad:#a4262c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17191c;--ink:#e6e6e3;--dim:#a3a8ae;--line:#34383e;--card:#1f2226;--accent:#7fb2e8;--soft:#20303f;--warn:#e0b45c;--warnbg:#332a18;--bad:#ef8a8e}}
+:root[data-theme="dark"]{--bg:#17191c;--ink:#e6e6e3;--dim:#a3a8ae;--line:#34383e;--card:#1f2226;--accent:#7fb2e8;--soft:#20303f;--warn:#e0b45c;--warnbg:#332a18;--bad:#ef8a8e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:32px;line-height:1.25;margin:0 0 8px}
+h2{font-size:23px;margin:52px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:26px 0 8px}
+p{margin:10px 0}
+a{color:var(--accent)}
+.lead{color:var(--dim);font-size:17px}
+.ref{color:var(--dim);font-size:13px;white-space:nowrap}
+nav{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin:24px 0;columns:2;font-size:15px}
+nav a{display:block;text-decoration:none;padding:2px 0}
+.box{background:var(--soft);border-radius:8px;padding:12px 16px;margin:16px 0}
+.warn{background:var(--warnbg);color:var(--ink);border-left:3px solid var(--warn);border-radius:4px;padding:10px 14px;margin:16px 0}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.c,th.c{text-align:center}
+ol.flow{list-style:none;counter-reset:s;padding:0;margin:16px 0}
+ol.flow>li{counter-increment:s;position:relative;padding:8px 0 8px 44px;border-left:2px solid var(--line);margin-left:15px}
+ol.flow>li:last-child{border-left-color:transparent}
+ol.flow>li:before{content:counter(s);position:absolute;left:-16px;top:7px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+ol.flow b{display:block}
+code{background:var(--soft);padding:1px 5px;border-radius:3px;font-size:14px}
+footer{margin-top:56px;color:var(--dim);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:640px){nav{columns:1}h1{font-size:26px}body{font-size:15px}}
+@media print{nav{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<main>
+<h1>HSG 253 方法论</h1>
+<p class="lead">怎样系统地做能量隔离，以及 eip 模块怎样按这套方法工作。写给要编制或审核隔离方案的工程师。</p>
+<p>依据是英国 HSE 的《The safe isolation of plant and equipment》（HSG 253，第二版，2006）。这里是我们的概括和导读，不能替代原文。方括号里的段落号都能在原文找到，原文在 <code>eip/rules/hsg253.pdf</code>。</p>
+
+<nav>
+<a href="#core">1. 先记住这六条</a>
+<a href="#stages">2. 隔离的八个阶段</a>
+<a href="#levels">3. 三个等级，八种方法</a>
+<a href="#select">4. 怎样选隔离方法</a>
+<a href="#tool">5. 基线选择工具</a>
+<a href="#example">6. 完整例子：甲醇泵</a>
+<a href="#notool">7. 不能用选择工具的情形</a>
+<a href="#variation">8. 低于基线怎么办</a>
+<a href="#valves">9. 阀门怎么选</a>
+<a href="#prove">10. 锁定、证实、监控</a>
+<a href="#reinstate">11. 恢复</a>
+<a href="#appendix">12. 九个附录怎么用</a>
+<a href="#eip">13. 在 eip 里怎么做</a>
+<a href="#limits">14. 工具不替你做的事</a>
+<a href="#terms">15. 术语</a>
+</nav>
+
+<h2 id="core">1. 先记住这六条</h2>
+<ol>
+<li><b>先想能不能不打开。</b>能停车就停车，能推迟到大修就推迟，能换一种不破坏密封的做法就换。只有别无选择时，才在运行的装置上打开系统。<span class="ref">[第 18、101 段]</span></li>
+<li><b>所有隔离都可能失败。</b>包括插了盲板的。人的失误是主要因素，装和拆的过程风险尤其高。<span class="ref">[第 109 段]</span></li>
+<li><b>隔离水平要和危害相称。</b>能用更高等级且合理可行，就用更高的。<span class="ref">[第 111–112 段]</span></li>
+<li><b>基线是下限，不是目标。</b>目标是把风险降到合理可行的最低（ALARP），并且可以容忍。<span class="ref">[附录 6 第 17 段及小结]</span></li>
+<li><b>切断不等于安全。</b>隔离之后还要排净、吹扫，并在打开前证实有效。<span class="ref">[第 156、165 段]</span></li>
+<li><b>图纸要和现场对上。</b>用 P&amp;ID 规划隔离，但一定要走现场核对。有过一根没发现的放空线造成气体泄漏的案例。<span class="ref">[第 142 段]</span></li>
+</ol>
+
+<h2 id="stages">2. 隔离的八个阶段</h2>
+<p>HSG 253 把一次隔离分成八步（Figure 3）。隔离不是“关阀”这一个动作，大部分风险出现在前后的环节。</p>
+<div class="scroll"><table>
+<tr><th class="c">阶段</th><th>要做什么</th><th>段落</th><th>eip 的支持</th></tr>
+<tr><td class="c">1</td><td><b>识别危害</b>：物质的毒性、可燃性、压力、温度、反应性，以及作业本身带来的危害</td><td>87–100</td><td>填物质类别；能量源由图算出</td></tr>
+<tr><td class="c">2</td><td><b>风险评估，选隔离方案</b></td><td>101–141</td><td>算边界、候选点、基线，校验等级</td></tr>
+<tr><td class="c">3</td><td><b>规划和准备</b>：走现场，确认隔离点存在、够得到、能操作</td><td>142–144</td><td>出隔离清单和标注图；走现场靠人</td></tr>
+<tr><td class="c">4</td><td><b>安装隔离</b>：先初始隔离，再最终隔离，然后锁定、挂牌</td><td>145–155</td><td>记录措施和执行字段</td></tr>
+<tr><td class="c">5</td><td><b>排净、放空、吹扫、冲洗</b></td><td>156–164</td><td>“能量释放确认”要定判据</td></tr>
+<tr><td class="c">6</td><td><b>测试和监控</b>：打开前证实，作业中保持</td><td>165–183</td><td>记录判据和结果；证实靠现场</td></tr>
+<tr><td class="c">7</td><td><b>开展作业</b>：全程保持隔离完好</td><td>—</td><td>不涉及</td></tr>
+<tr><td class="c">8</td><td><b>恢复</b>：安全拆除隔离，恢复装置完好</td><td>184–188</td><td>暂未支持</td></tr>
+</table></div>
+
+<h2 id="levels">3. 三个等级，八种方法</h2>
+<p>Figure 4 把最终隔离分成三级。<b>同一级里的方法并不等价</b>：II 级里 DBB 最可靠，SBB 最弱。<span class="ref">[第 118 段]</span></p>
+<div class="scroll"><table>
+<tr><th class="c">等级</th><th>含义</th><th>方法</th></tr>
+<tr><td class="c"><b>I</b><br>可靠隔离<br>Positive</td><td>检修对象与系统其余部分<b>完全分离</b>。安装它的过程需要阀门隔离保护</td><td>物理断开（拆短节）<br>双阀、放空加插板<br>单阀、放空加插板</td></tr>
+<tr><td class="c"><b>II</b><br>已证实隔离<br>Proved</td><td>阀门隔离，打开前能通过放空或排放点<b>确认阀门真的关严了</b></td><td>双阀加放空（DBB）<br>单阀体双密封，中间放空<br>单阀加放空（SBB）</td></tr>
+<tr><td class="c"><b>III</b><br>未证实隔离<br>Non-proved</td><td>阀门隔离，打开前<b>没办法确认</b>是否关严。尽量用双阀，不用单阀</td><td>双阀<br>单阀</td></tr>
+</table></div>
+<div class="box"><b>关于译名。</b>Positive isolation 译作“可靠隔离”，指物理上完全分离，和压力无关。不要译成“正压隔离”。</div>
+<p>两条原文特别提醒的规则：</p>
+<ul>
+<li><b>能拆短节就拆。</b>检查一段管子拆没拆，比检查 8 字盲板装没装对容易得多。<span class="ref">[第 114 段]</span></li>
+<li><b>SBB 一般不用于危险物质</b>，除非风险评估证明可以接受。<span class="ref">[第 120 段]</span></li>
+</ul>
+
+<h2 id="select">4. 怎样选隔离方法</h2>
+<p>这是整套方法的核心（Figure 5）。注意顺序：<b>先从高等级往下选，最后才拿基线比较。</b>不是算出基线再照着做。</p>
+<ol class="flow">
+<li><b>能停车吗？</b>能就停车，不用在运行状态下隔离。</li>
+<li><b>失败后果可能是灾难性的吗？</b>可能的话，扩大隔离范围或推迟到停车。</li>
+<li><b>能做 I 级吗？</b>能，再问换种方法会不会进一步降低风险（比如极短时的作业，装拆盲板本身风险更大）。不能或不合适，再看 II 级，然后 III 级。</li>
+<li><b>确定基线。</b>用选择工具或公司标准，取更严的。</li>
+<li><b>方案达到基线了吗？</b>没有，先看有没有别的隔离方式；再看能否扩大范围或推迟作业。都不行，才走 <a href="#variation">variation</a>。</li>
+<li><b>评估风险，定措施。</b>合理可行的都做到。比如降压、减少存料、减少现场人数、增加监控。<span class="ref">[第 125 段]</span></li>
+<li><b>风险可以容忍吗？</b>不能，就不做。扩大范围或等停车。<span class="ref">[第 123 段]</span></li>
+<li><b>实施。</b></li>
+</ol>
+
+<h2 id="tool">5. 基线选择工具</h2>
+<p>附录 6 给出一种确定基线的方法。四个输入：<b>物质、管径、压力、位置</b>。逐条能量源边界算一遍。这个工具只给基线，<b>不能当最终结论用</b>。<span class="ref">[附录 6 第 3–5 段]</span></p>
+
+<h3>第一步：物质类别（表 C）</h3>
+<div class="scroll"><table>
+<tr><th class="c">类别</th><th>包括</th></tr>
+<tr><td class="c">1</td><td>高毒、有毒、致癌、致突变、生殖毒性、致敏</td></tr>
+<tr><td class="c">2</td><td>极易燃、高度易燃、易燃气体和液体、石油产品、氧化性、爆炸性、蒸汽、高压气体、闪蒸流体、窒息性</td></tr>
+<tr><td class="c">3</td><td>腐蚀性、有害、刺激性</td></tr>
+<tr><td class="c">4</td><td>贮存温度低于闪点、泄漏后仍低于闪点的易燃液体</td></tr>
+<tr><td class="c">5</td><td>未分类，且不以潜在有害状态贮存</td></tr>
+</table></div>
+<p>一种物质可能属于几类，<b>每一类都评估，取结果最严的</b>。拿不准就往严的取。<span class="ref">[附录 6 第 7、12 段]</span></p>
+<div class="warn">表 C 基于英国当时的 CHIP 分类。用在其他法规体系下，要自己对照换算。</div>
+
+<h3>第二步：释放因子（表 D）</h3>
+<div class="scroll"><table>
+<tr><th>管径</th><th class="c">&gt;50 barg</th><th class="c">10–50 barg</th><th class="c">≤10 barg</th></tr>
+<tr><td>≥20 cm</td><td class="c">H</td><td class="c">H</td><td class="c">M</td></tr>
+<tr><td>5–20 cm</td><td class="c">H</td><td class="c">M</td><td class="c">L</td></tr>
+<tr><td>≤5 cm</td><td class="c">M</td><td class="c">L</td><td class="c">L</td></tr>
+</table></div>
+<p>DN 的毫米数除以 10 约等于厘米，DN50 就是 5 cm。原表没说刚好 10 barg 算哪档，这里按附录的汽油例子算低档。靠近分档边界时，原文要求用常识和专业判断复核。</p>
+
+<h3>第三步：位置因子（表 E）</h3>
+<div class="scroll"><table>
+<tr><th class="c">因子</th><th>情形</th></tr>
+<tr><td class="c">H</td><td>处于风险的人数超过 10 人；设备拥挤；可能升级；大火可能造成损坏和多人死亡</td></tr>
+<tr><td class="c">M</td><td>3–10 人；设备不拥挤；储存区或开阔区少量设备；小火</td></tr>
+<tr><td class="c">L</td><td>1–2 人；偏远的单台设备；容易控制的小火</td></tr>
+</table></div>
+
+<h3>第四步：后果因子（表 F）</h3>
+<div class="scroll"><table>
+<tr><th>位置 ＼ 释放</th><th class="c">H</th><th class="c">M</th><th class="c">L</th></tr>
+<tr><td>H</td><td class="c">A</td><td class="c">B</td><td class="c">B</td></tr>
+<tr><td>M</td><td class="c">B</td><td class="c">B</td><td class="c">C</td></tr>
+<tr><td>L</td><td class="c">B</td><td class="c">C</td><td class="c">C</td></tr>
+</table></div>
+
+<h3>第五步：基线等级（表 G）</h3>
+<div class="scroll"><table>
+<tr><th>物质类别 ＼ 后果</th><th class="c">A</th><th class="c">B</th><th class="c">C</th></tr>
+<tr><td>1</td><td class="c">R</td><td class="c">I</td><td class="c">I</td></tr>
+<tr><td>2</td><td class="c">R</td><td class="c">I</td><td class="c">II</td></tr>
+<tr><td>3</td><td class="c">I</td><td class="c">II</td><td class="c">II</td></tr>
+<tr><td>4</td><td class="c">II</td><td class="c">II</td><td class="c">II</td></tr>
+<tr><td>5</td><td class="c">II</td><td class="c">III</td><td class="c">III</td></tr>
+</table></div>
+<p><b>R 不是一个等级</b>，意思是需要进一步考虑：风险能否接受，要不要采取风险削减措施、扩大隔离范围，或者干脆停车。原文的例子里，结论可能是不宜在运行状态下作业。<span class="ref">[附录 6 第 16 段]</span></p>
+
+<h2 id="example">6. 完整例子：甲醇泵</h2>
+<p>工况是合成的：检修离心泵 P-101A，要打开系统。管线 DN50，操作压力低于 10 barg，现场 3–10 人，设备不拥挤。</p>
+<div class="scroll"><table>
+<tr><th>步骤</th><th>判断</th><th>结果</th></tr>
+<tr><td>物质</td><td>甲醇有毒又易燃</td><td>第 1、2 类都算</td></tr>
+<tr><td>释放因子</td><td>≤5 cm，≤10 barg</td><td>L</td></tr>
+<tr><td>位置因子</td><td>3–10 人，不拥挤</td><td>M</td></tr>
+<tr><td>后果因子</td><td>位置 M，释放 L</td><td>C</td></tr>
+<tr><td>基线</td><td>1C 是 I，2C 是 II，取严的</td><td><b>I 级可靠隔离</b></td></tr>
+</table></div>
+<p>所以只关进出口阀是不够的，单阀只有 III 级。这里选择在泵的法兰处拆管（第 114 段），阀门作为拆管时的初始隔离（第 146 段）。这个例子可以直接运行：<code>examples/isolation_demo.py</code>。</p>
+
+<h2 id="notool">7. 不能用选择工具的情形</h2>
+<div class="scroll"><table>
+<tr><th>情形</th><th>怎么做</th><th>段落</th></tr>
+<tr><td>进入受限空间</td><td>应达到很高标准的可靠隔离，隔离点尽量靠近容器</td><td>97、113、116</td></tr>
+<tr><td>长期隔离（如封存）</td><td>可靠隔离，并在 P&amp;ID 上标明</td><td>113、116、204</td></tr>
+<tr><td>失败后果灾难性或难以恢复</td><td>单独评估，通常扩大范围或停车</td><td>116、Figure 5</td></tr>
+<tr><td>长输管道</td><td>见附录 7</td><td>116、附录 7</td></tr>
+</table></div>
+<p>另外，有毒流体也是良好做法上优先用可靠隔离的情形。<span class="ref">[第 113 段]</span> 动火仍用选择工具，但涉及可燃物时要额外防范残留物料。<span class="ref">[第 99–100、161 段]</span></p>
+
+<h2 id="variation">8. 低于基线怎么办</h2>
+<p>达不到基线，<b>先</b>看能否扩大隔离范围或推迟到停车。确实不行，才能用 variation，也就是经过评估的较低标准。<span class="ref">[第 128 段]</span></p>
+<ul>
+<li><b>要有风险评估和批准流程。</b>批准人要有足够级别和技术能力，并且<b>独立于提出方案的人</b>。<span class="ref">[第 129 段]</span></li>
+<li><b>要在隔离证书上写明并签字。</b><span class="ref">[第 130 段]</span></li>
+<li><b>短时作业</b>可以考虑：比如泵的换密封，装拆盲板的风险可能比作业本身还大。条件很严：不超过一个班，每个隔离点都要证实，现场不离人，并有应急措施。<span class="ref">[第 132–136 段]</span></li>
+<li><b>以前批过不代表这次也行。</b>每次都要重新评估，反复出现就该考虑改造装置。<span class="ref">[第 137–140 段]</span></li>
+</ul>
+
+<h2 id="valves">9. 阀门怎么选</h2>
+<div class="scroll"><table>
+<tr><th>阀型</th><th>密封</th><th>防误开</th><th>注意</th></tr>
+<tr><td>球阀</td><td>好</td><td>必须物理锁定</td><td>材质合适时是最优选择。小口径容易被碰开</td></tr>
+<tr><td>旋塞阀</td><td>好</td><td>必须物理锁定</td><td>90° 操作</td></tr>
+<tr><td>蝶阀</td><td>一般</td><td>必须物理锁定</td><td>密封面暴露在流体中</td></tr>
+<tr><td>截止阀</td><td>一般</td><td>视危害，可用挂牌和管理措施</td><td>用于节流后要预期有密封问题</td></tr>
+<tr><td>闸阀</td><td>一般</td><td>视危害，可用挂牌和管理措施</td><td>使用久了可能腐蚀或冲蚀</td></tr>
+</table></div>
+<p>完整列表见附录 4 表 A。另外三条规则：</p>
+<ul>
+<li><b>控制阀、节流阀一般不适合用于隔离。</b>eip 默认把控制阀排除在隔离点之外。<span class="ref">[附录 4 第 2 段]</span></li>
+<li><b>安全阀一般不用于隔离</b>，除非有专门的关闭锁定方式并能试压。<span class="ref">[附录 4 第 2 段]</span></li>
+<li><b>确实要用远程操作阀</b>，要机械锁定，断开动力源，并在断开后测试。<span class="ref">[第 153 段]</span></li>
+</ul>
+
+<h2 id="prove">10. 锁定、证实、监控</h2>
+<h3>锁定</h3>
+<p>隔离在作业全程都要可靠。90° 操作的阀门必须物理锁定。每个隔离部件都要挂牌，包括放空和盲板，牌号要和隔离文件的图一致。<span class="ref">[第 149–155 段]</span></p>
+<h3>放空阀的位置</h3>
+<p>接到封闭系统（比如排放总管）的放空或排放阀，<b>隔离期间一般保持关闭并锁定</b>，防止系统反窜，也便于在腔体处监测泄漏。排净时打开，之后关闭。<span class="ref">[第 178–179 段]</span></p>
+<h3>证实</h3>
+<ul>
+<li>打开前要证实每一个隔离点，分开证实。<span class="ref">[第 165 段]</span></li>
+<li>压力表能说明有压，不能证明完全泄压。要用打开的放空阀做最终确认。<span class="ref">[第 172 段]</span></li>
+<li>阀门不一定完全不漏，要事先定好可接受的泄漏判据。<span class="ref">[第 180 段]</span></li>
+<li>打开前由有能力的人证实没有泄漏和压力积聚，并记录在隔离证书上。<span class="ref">[第 173 段]</span></li>
+</ul>
+<h3>监控</h3>
+<p>超过一个班或无人看管的隔离，要重新证实。频率由风险评估确定。<span class="ref">[第 174 段]</span></p>
+
+<h2 id="reinstate">11. 恢复</h2>
+<p>恢复要和安装一样严格。检查所有相关许可，用记录跟踪每一处拆动过的部位，核对阀位，确认现场没有遗留隔离牌。多个许可共用隔离点时，顺序尤其关键。<span class="ref">[第 184–188 段]</span></p>
+
+<h2 id="appendix">12. 九个附录怎么用</h2>
+<div class="scroll"><table>
+<tr><th>附录</th><th>内容</th><th>什么时候看</th></tr>
+<tr><td>1</td><td>法律要求</td><td>主要是英国法规清单，看思路，法律义务按当地要求</td></tr>
+<tr><td>2</td><td>非工艺隔离危害：机械、电气等</td><td>检修对象带电机、液压、气动或储能时。工艺隔离和电气隔离要协调顺序</td></tr>
+<tr><td>3</td><td>监控和审查检查表</td><td>审核方案和定期检查时。可改成自己的检查表</td></tr>
+<tr><td>4</td><td>阀门类型和问题</td><td>选隔离阀时，见第 9 节</td></tr>
+<tr><td>5</td><td>隔离方法汇总（表 B）</td><td>比较各种隔离技术，包括管塞、冻管这类特殊手段</td></tr>
+<tr><td>6</td><td><b>基线选择工具</b></td><td>每次打开工艺系统都要用，见第 5 节。里面的实例值得对照一遍</td></tr>
+<tr><td>7</td><td>管道隔离</td><td>长输管道，选择工具不适用</td></tr>
+<tr><td>8</td><td>排净、放空、吹扫、冲洗</td><td>写排净和吹扫方案时</td></tr>
+<tr><td>9</td><td>仪表作业的隔离</td><td>拆变送器、压力表、液位计时。注意作业期间控制和安全功能可能失效</td></tr>
+</table></div>
+
+<h2 id="eip">13. 在 eip 里怎么做</h2>
+<ol class="flow">
+<li><b>上传图纸，选检修对象。</b>工具从图上找出所有能量源，并算出候选隔离点。规则集没归类的设备也按能量源处理。</li>
+<li><b>选作业类型。</b>必须选，工具不替你假定。它决定用什么标准判断。</li>
+<li><b>填基线评估。</b>逐条连得到检修对象的边界，填物质类别、压力和位置因子，管径按 DN 带出。工具查出基线，并和实际等级比较。</li>
+<li><b>定措施。</b>候选点默认是最弱的单阀，这是工具不替你把方案说得更好。按基线把措施升上去，比如改成拆管或 DBB。</li>
+<li><b>补上算法看不到的。</b>电气隔离、储能，以及排净、吹扫、验电这些确认项。</li>
+<li><b>处理所有阻断项。</b>全部清零才算设计完备，才能导出正式方案。</li>
+<li><b>走现场核对，再交审核。</b></li>
+</ol>
+<p>作业类型的判断标准：</p>
+<div class="scroll"><table>
+<tr><th>作业类型</th><th>判断标准</th></tr>
+<tr><td>打开工艺系统</td><td>逐条边界按选择工具算基线</td></tr>
+<tr><td>动火作业</td><td>同上，另加置换和气体分析</td></tr>
+<tr><td>进入受限空间</td><td>必须可靠隔离</td></tr>
+<tr><td>长期隔离</td><td>必须可靠隔离</td></tr>
+<tr><td>不打开工艺系统</td><td>不做工艺隔离等级要求，比如纯电气或外部作业</td></tr>
+</table></div>
+<p><b>等级怎么算：</b>几个隔离点缺一不可时，边界取其中最弱的；任何一个点都能单独切断时，取最强的。全方案取最弱的边界。</p>
+
+<h2 id="limits">14. 工具不替你做的事</h2>
+<p>选择工具不能替代有能力人员的判断，eip 也一样。下面这些都要靠人：</p>
+<ul>
+<li>判断能否停车、失败后果是否灾难性（Figure 5 的前两问）</li>
+<li>判断风险是否已到 ALARP、是否可以容忍</li>
+<li>确定物质类别、压力和位置因子，图纸上给不出来</li>
+<li>走现场核对图纸和实际情况</li>
+<li>确认阀门型式、密封状态和能否上锁</li>
+<li>排净和隔离的先后顺序，比如放空阀何时开关</li>
+<li>现场证实、监控和恢复</li>
+<li>批准方案，批准 variation</li>
+</ul>
+<div class="warn">这是工具的辅助结果。隔离方案必须由有能力的人审核后才能实施。</div>
+
+<h2 id="terms">15. 术语</h2>
+<div class="scroll"><table>
+<tr><th>术语</th><th>意思</th></tr>
+<tr><td>可靠隔离 Positive isolation</td><td>物理上完全分离，比如拆短节或插盲板</td></tr>
+<tr><td>已证实隔离 Proved isolation</td><td>阀门隔离，打开前能确认有效</td></tr>
+<tr><td>未证实隔离 Non-proved isolation</td><td>阀门隔离，打开前无法确认</td></tr>
+<tr><td>DBB</td><td>双阀加放空 Double block and bleed</td></tr>
+<tr><td>SBB</td><td>单阀加放空 Single block and bleed</td></tr>
+<tr><td>初始隔离 Initial isolation</td><td>为安装最终隔离而做的短时隔离，通常是阀门</td></tr>
+<tr><td>最终隔离 Final isolation</td><td>作业期间保护人员的隔离</td></tr>
+<tr><td>基线 Baseline</td><td>选择工具给出的等级，通常是最低可接受标准</td></tr>
+<tr><td>Variation</td><td>经风险评估和批准、低于基线的隔离</td></tr>
+<tr><td>ALARP</td><td>风险降到合理可行的最低</td></tr>
+<tr><td>隔离证书 Isolation certificate</td><td>记录隔离点、状态和证实结果的文件</td></tr>
+</table></div>
+
+<footer>
+依据：HSE, The safe isolation of plant and equipment (HSG253), second edition, 2006, © Crown copyright。本文是导读，以原文为准。HSG 253 本身是指导性文件，具体法律义务按当地法规。
+</footer>
+</main>
+</body>
+</html>

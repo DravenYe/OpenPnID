@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openpnid"
+version = "0.1.0"
+description = "A DEXPI 2.0.1 P&ID editor: draw standard P&IDs in the browser, export DEXPI XML and Proteus 4.1, PDF, DXF and lists"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "openpnid/samples/README.md"]
+authors = [{ name = "OpenPnID contributors" }]
+keywords = ["DEXPI", "P&ID", "Proteus", "process engineering", "piping and instrumentation diagram"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Manufacturing",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Framework :: Flask",
+]
+dependencies = [
+    "Flask>=3.1",
+    "networkx>=3.3",
+    "openpyxl>=3.1",
+    "reportlab>=4.2",
+    "ezdxf>=1.3",
+    "svglib>=1.5",
+    "jsonschema>=4.21",
+    "PyYAML>=6.0",
+    "lxml>=5.0",
+]
+
+[project.optional-dependencies]
+# Drafting a P&ID from a CAD drawing package (experimental, frozen).
+cad = ["pymupdf>=1.24"]
+test = ["pytest>=8", "pymupdf>=1.24"]
+
+[project.urls]
+Homepage = "https://github.com/DravenYe/OpenPnID"
+Source = "https://github.com/DravenYe/OpenPnID"
+Issues = "https://github.com/DravenYe/OpenPnID/issues"
+
+[project.scripts]
+# The suite: editor, isolation module and learning pages on one port.
+openpnid = "suite.server:launch"
+# The editor's command line: export, import, report (python -m openpnid).
+openpnid-cli = "openpnid.__main__:main"
+
+[tool.setuptools]
+# Listed by hand: tests, tools, data/ and the DEXPI specification PDFs stay
+# out of the package. The help pages come along as `openpnid_docs`, built
+# from the few files of docs/ the running tool serves.
+packages = ["openpnid", "openpnid.cad", "eip", "learn", "learn.units", "suite", "openpnid_docs"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+openpnid_docs = "docs"
+
+[tool.setuptools.package-data]
+openpnid = ["web/*", "symbols/*.json", "symbols/*.md", "schema/*.xsd", "schema/dexpi/*", "templates/*.yaml", "samples/*"]
+eip = ["web/*", "rules/*.json", "schema/*.json"]
+learn = ["web/*", "units/*.json"]
+suite = ["web/*"]
+openpnid_docs = ["使用说明.html", "使用说明-图/*", "HSG253-方法论.html", "ISA5.1-HGT20505-仪表代号速查表.md"]

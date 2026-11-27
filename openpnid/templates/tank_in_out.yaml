@@ -1,0 +1,49 @@
+# 储罐进出料。位置单位 mm，从放置点（进料跨图符）量起，Y 向上。
+name: tank_in_out
+label: 储罐进出料
+description: >-
+  常压储罐，进料、出料各一个闸阀，罐顶放空，罐底排净阀加盲法兰，液位计接在罐侧的仪表管嘴上；
+  可选氮封和出料液位调节回路（LIC 调出料调节阀）。配置是本工具给的起点，按项目改。
+params:
+  - {key: unit, label: 单元号（位号数字）, default: "301"}
+  - {key: valve_prefix, label: 手动阀和止回阀位号前缀, default: "V-{unit}"}
+  - {key: service, label: 用途, default: "中间罐"}
+  - {key: source, label: 来自, default: "E-201"}
+  - {key: dest, label: 去往, default: "P-401"}
+  - {key: fluid, label: 介质代号, default: "P"}
+  - {key: piping_class, label: 管道等级, default: "A1B"}
+  - {key: line_in, label: 进料管线号, default: "P-{unit}-01"}
+  - {key: line_out, label: 出料管线号, default: "P-{unit}-02"}
+  - {key: dn, label: 口径 DN, default: "80"}
+  - {key: nitrogen, label: 氮封, default: "yes", choices: ["yes", "no"]}
+  - {key: control, label: 出料液位调节, default: "no", choices: ["yes", "no"]}
+items:
+  - {id: in,   class: FlowInPipeOffPageConnector,  at: [0, 7.5],    tag: "from-{source}"}
+  - {id: v1,   class: GateValve,                   at: [50, 7.5],   tag: "{valve_prefix}01"}
+  - {id: t,    class: StorageTank,                 at: [100, 0],    tag: "T-{unit}", attrs: {Service: "{service}", Fluid: "{fluid}"},
+     nozzles: [{name: lt, side: east, at: [10, 5]}]}
+  - {id: lv,   class: GlobeValve,                  at: [135, -7.5], tag: "LV-{unit}", actuated: true, when: control}
+  - {id: v2,   class: GateValve,                   at: [160, -7.5], tag: "{valve_prefix}02"}
+  - {id: out,  class: FlowOutPipeOffPageConnector, at: [210, -7.5], tag: "to-{dest}"}
+  - {id: vent, class: VentLine,                    at: [107.5, 32.5]}
+  - {id: v3,   class: GateValve,                   at: [100, -27],  tag: "{valve_prefix}03", rotation: 270}
+  - {id: bf,   class: BlindFlange,                 at: [100, -37]}
+  - {id: n2,   class: FlowInPipeOffPageConnector,  at: [40, 45],    tag: "from-N2-{unit}", when: nitrogen}
+  - {id: v4,   class: GateValve,                   at: [70, 45],    tag: "{valve_prefix}04", when: nitrogen}
+  - {id: n2bf, class: BlindFlange,                 at: [92.5, 25],  unless: nitrogen}
+pipes:
+  - {from: in.out,   to: v1.in,    line: "{line_in}",  dn: "{dn}"}
+  - {from: v1.out,   to: t.in,     line: "{line_in}",  dn: "{dn}"}
+  - {from: t.out,    to: lv.in,    line: "{line_out}", dn: "{dn}", when: control}
+  - {from: lv.out,   to: v2.in,    line: "{line_out}", dn: "{dn}", when: control}
+  - {from: t.out,    to: v2.in,    line: "{line_out}", dn: "{dn}", unless: control}
+  - {from: v2.out,   to: out.in,   line: "{line_out}", dn: "{dn}"}
+  - {from: t.vent,   to: vent.in,  line: "VT-{unit}-01", dn: "50", fluid: "VT"}
+  - {from: t.drain,  to: v3.in,    line: "{line_out}", dn: "25"}
+  - {from: v3.out,   to: bf.in,    line: "{line_out}", dn: "25"}
+  - {from: n2.out,   to: v4.in,    line: "N-{unit}-01", dn: "25", fluid: "N", when: nitrogen}
+  - {from: v4.out,   to: t.n2,     line: "N-{unit}-01", dn: "25", fluid: "N", when: nitrogen}
+  - {from: t.n2,     to: n2bf.in,  line: "N-{unit}-01", dn: "25", fluid: "N", unless: nitrogen}
+bubbles:
+  - {tag: "LI-{unit}",  at: [135, 22], measures: t, port: lt, unless: control}
+  - {tag: "LIC-{unit}", at: [135, 22], measures: t, port: lt, drives: lv, panel: true, when: control}

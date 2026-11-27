@@ -1,0 +1,82 @@
+{
+  "key": "CentrifugalCompressor",
+  "shape": "CENTRIFUGAL_COMPRESSOR_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "CentrifugalCompressor",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS417194",
+  "iso_symbol": "ISO10628:2012-X8179-A",
+  "label": "离心压缩机",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": ["Ident", "Service", "Type", "Fluid", "Capacity", "Speed", "Power", "DesignP", "DesignT", "Material"],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": -7.5,
+      "dy": 0
+    },
+    {
+      "name": "out",
+      "side": "east",
+      "dx": 7.5,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 7.5,
+      "width": 0.35
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -3.75,
+          6.4952
+        ],
+        [
+          6.5596,
+          3.6361
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -3.75,
+          -6.4952
+        ],
+        [
+          6.5596,
+          -3.6361
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -7.5,
+          0
+        ],
+        [
+          7.5,
+          0
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "几何按 ISO 10628-2:2012 表 2 的图样在 2.5 mm 网格上重绘（OpenPnID 手写矢量，逐格对照标准图样，不含标准原图）；登记号 X8179 取自同表。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

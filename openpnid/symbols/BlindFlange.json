@@ -1,0 +1,43 @@
+{
+  "key": "BlindFlange",
+  "shape": "BLIND_COVER_SHAPE",
+  "element": "PipingComponent",
+  "dexpi_class": "BlindFlange",
+  "kind": "piping_component",
+  "rdl": "http://data.posccaesar.org/rdl/RDS414719",
+  "iso_symbol": "ISO10628:2012-X8153-A",
+  "label": "盲法兰",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Size"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": 0,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          2.5
+        ],
+        [
+          0,
+          -2.5
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V. RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

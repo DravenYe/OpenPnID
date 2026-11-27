@@ -1,0 +1,45 @@
+# 管壳式换热器，工艺走管程、循环水走壳程。位置单位 mm，从放置点（工艺进口跨图符）量起，Y 向上。
+name: shell_tube_exchanger
+label: 管壳式换热器（循环水冷却）
+description: >-
+  工艺物料走管程、循环水走壳程。两侧进出口各一个闸阀，工艺出口测温；
+  可选出口温度调节回路（TIC 调循环水回水调节阀）。走哪一程、阀门怎么配是本工具给的起点，按项目改。
+params:
+  - {key: unit, label: 单元号（位号数字）, default: "201"}
+  - {key: valve_prefix, label: 手动阀和止回阀位号前缀, default: "V-{unit}"}
+  - {key: service, label: 用途, default: "产品冷却器"}
+  - {key: source, label: 工艺来自, default: "P-101"}
+  - {key: dest, label: 工艺去往, default: "T-301"}
+  - {key: fluid, label: 工艺介质代号, default: "P"}
+  - {key: piping_class, label: 管道等级, default: "A1B"}
+  - {key: line_in, label: 工艺进口管线号, default: "P-{unit}-01"}
+  - {key: line_out, label: 工艺出口管线号, default: "P-{unit}-02"}
+  - {key: line_cw, label: 循环水管线号, default: "CW-{unit}-01"}
+  - {key: dn, label: 工艺口径 DN, default: "80"}
+  - {key: dn_cw, label: 循环水口径 DN, default: "100"}
+  - {key: control, label: 出口温度调节, default: "yes", choices: ["yes", "no"]}
+items:
+  - {id: in,   class: FlowInPipeOffPageConnector,  at: [0, 0],     tag: "from-{source}"}
+  - {id: v1,   class: GateValve,                   at: [45, 0],    tag: "{valve_prefix}01"}
+  - {id: e,    class: TubularHeatExchanger,        at: [100, 0],   tag: "E-{unit}", attrs: {Service: "{service}", TubeSide: "{fluid}", ShellSide: "CW"}}
+  - {id: v2,   class: GateValve,                   at: [160, 0],   tag: "{valve_prefix}02"}
+  - {id: out,  class: FlowOutPipeOffPageConnector, at: [210, 0],   tag: "to-{dest}"}
+  - {id: cws,  class: FlowInPipeOffPageConnector,  at: [60, -45],  tag: "from-CWS-{unit}"}
+  - {id: v3,   class: GateValve,                   at: [100, -30], tag: "{valve_prefix}03", rotation: 90}
+  - {id: tv,   class: GlobeValve,                  at: [100, 25],  tag: "TV-{unit}", rotation: 90, actuated: true, when: control}
+  - {id: v4,   class: GateValve,                   at: [100, 52],  tag: "{valve_prefix}04", rotation: 90}
+  - {id: cwr,  class: FlowOutPipeOffPageConnector, at: [140, 68],  tag: "to-CWR-{unit}"}
+pipes:
+  - {from: in.out,     to: v1.in,      line: "{line_in}",  dn: "{dn}"}
+  - {from: v1.out,     to: e.tube_in,  line: "{line_in}",  dn: "{dn}"}
+  - {id: hot_out, from: e.tube_out, to: v2.in, line: "{line_out}", dn: "{dn}"}
+  - {from: v2.out,     to: out.in,     line: "{line_out}", dn: "{dn}"}
+  - {from: cws.out,    to: v3.in,      line: "{line_cw}",  dn: "{dn_cw}", fluid: "CW"}
+  - {from: v3.out,     to: e.shell_in, line: "{line_cw}",  dn: "{dn_cw}", fluid: "CW"}
+  - {from: e.shell_out, to: tv.in,     line: "{line_cw}",  dn: "{dn_cw}", fluid: "CW", when: control}
+  - {from: tv.out,     to: v4.in,      line: "{line_cw}",  dn: "{dn_cw}", fluid: "CW", when: control}
+  - {from: e.shell_out, to: v4.in,     line: "{line_cw}",  dn: "{dn_cw}", fluid: "CW", unless: control}
+  - {from: v4.out,     to: cwr.in,     line: "{line_cw}",  dn: "{dn_cw}", fluid: "CW"}
+bubbles:
+  - {tag: "TIC-{unit}", at: [138, 22], measures: hot_out, drives: tv, panel: true, when: control}
+  - {tag: "TI-{unit}",  at: [138, 22], measures: hot_out, unless: control}

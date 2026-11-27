@@ -1,0 +1,59 @@
+{
+  "key": "Sensorwell",
+  "shape": "THERMOWELL_SHAPE",
+  "element": "PipingComponent",
+  "dexpi_class": "Sensorwell",
+  "kind": "piping_component",
+  "rdl": "http://sandbox.dexpi.org/rdl/Sensorwell",
+  "iso_symbol": null,
+  "label": "温度计套管",
+  "role": "instrument",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Loop",
+    "InsertionLength",
+    "Material"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": -1.25,
+      "dy": 0
+    },
+    {
+      "name": "out",
+      "side": "east",
+      "dx": 1.25,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -1.25,
+          0
+        ],
+        [
+          -1.25,
+          5
+        ],
+        [
+          1.25,
+          5
+        ],
+        [
+          1.25,
+          0
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "OpenPnID。几何按 ISO 10628 / HG-T 20519 常见画法在 2.5 mm 网格上自绘。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

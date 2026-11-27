@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学习</title>
+<link rel="stylesheet" href="/theme.css">
+<script src="/base.js"></script>
+<script src="/i18n.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f7f9; font-size: 14px; line-height: 1.65; }
+  main { max-width: 860px; margin: 0 auto; padding: 22px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--ink-soft); margin: 0 0 14px; }
+  .notice { background: #fff6e8; border: 1px solid #f0c98a; border-radius: 6px; padding: 8px 12px;
+            font-size: 12.5px; margin-bottom: 16px; }
+  #concepts { margin-bottom: 12px; } #concepts summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-bottom: 8px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 14px; }
+  .card p { margin: 0; color: #38424d; }
+  .bar { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; }
+  .bar .dots { display: flex; gap: 6px; flex: 1; }
+  .dot { width: 26px; height: 6px; border-radius: 3px; background: var(--line); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.unsure { background: var(--warn); }
+  .dot.now { background: var(--accent); }
+  #pic { background: #fbfaf6; border: 1px solid var(--line); border-radius: 8px; height: 330px; overflow: hidden; }
+  #pic svg { width: 100%; height: 100%; display: block; }
+  .ask { font-size: 16px; font-weight: 600; margin: 14px 0 10px; }
+  .choices { display: flex; gap: 10px; flex-wrap: wrap; }
+  .choices button { padding: 8px 20px; font-size: 14px; }
+  .feedback { margin-top: 14px; border-radius: 8px; padding: 12px 14px; border: 1px solid; }
+  .feedback.ok { background: #eefaf3; border-color: #a9d9bf; }
+  .feedback.bad { background: #fdeef0; border-color: #f0b5ba; }
+  .feedback.unsure { background: #fff6e8; border-color: #f0c98a; }
+  .feedback b.head { display: block; margin-bottom: 4px; }
+  .feedback .next { margin-top: 10px; }
+  .summary h2 { margin: 0 0 6px; font-size: 18px; }
+  .summary ul { margin: 8px 0 12px; padding-left: 20px; }
+  .tag { font-size: 11px; color: var(--ink-soft); }
+  .tabs { margin-bottom: 12px; } .track { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .track .name { width: 92px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  .track.dexpi .name { color: #6b4fbb; } .badge { font-size: 11px; padding: 1px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+  .badge.dexpi { background: #efe9fb; color: #6b4fbb; }
+  .jumps .tr { font-size: 11px; color: var(--ink-soft); margin: 0 4px 0 2px; } .tabs button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .why div + div { margin-top: 6px; }
+  .notions { margin-top: 8px; font-size: 12px; color: var(--ink-soft); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .notions button { padding: 1px 9px; font-size: 12px; }
+  .jumps { margin-top: 6px; font-size: 12.5px; }
+  .jumps button { margin: 2px 6px 2px 0; padding: 2px 10px; font-size: 12.5px; }
+  .jumps button.here { border-color: var(--accent); background: var(--accent-soft); }
+  .xml { margin-top: 12px; } .xml h4 { margin: 0 0 4px; font-size: 12.5px; }
+  .xml pre { margin: 0 0 8px; padding: 8px 10px; background: #1f2630; color: #e6edf3; border-radius: 6px;
+             font-size: 12px; line-height: 1.5; overflow-x: auto; max-height: 360px; }
+  .facts { margin-top: 10px; border-collapse: collapse; font-size: 12.5px; width: 100%; }
+  .facts th { text-align: left; font-weight: 600; white-space: nowrap; padding: 2px 12px 2px 0; vertical-align: top; color: var(--ink-soft); }
+  .facts td { padding: 2px 0; word-break: break-all; }
+</style>
+
+<main>
+  <h1 id="title">学习</h1>
+  <p class="sub">用真实的样本图，一题一题练。答完马上告诉你对不对，为什么。</p>
+  <div class="notice" id="notice"></div>
+  <div id="tabs" class="tabs"></div>
+  <details id="concepts"><summary>先看三个要点</summary><div id="conceptList"></div></details>
+  <div id="stage"></div>
+</main>
+
+<script>
+const KEY = id => "openpnid-learn-" + id;
+let units = [], unit, state = {};              // state: {id: {choice, correct, unsure, kind}}
+
+const $ = id => document.getElementById(id);
+const store = {
+  load(id) { try { return JSON.parse(localStorage.getItem(KEY(id))) || {}; } catch (e) { return {}; } },
+  save() { try { localStorage.setItem(KEY(unit.id), JSON.stringify(state)); } catch (e) { /* 隐私模式：只在这一页有效 */ } },
+};
+
+async function boot() {
+  units = await (await fetch("/api/units")).json();
+  const q = new URLSearchParams(location.search);
+  await open((units.find(u => u.id === q.get("unit")) || units[0]).id, q.get("item"));
+}
+
+async function open(id, itemId) {
+  unit = await (await fetch(`/api/unit/${id}`)).json();
+  state = store.load(id);
+  $("tabs").innerHTML = "";
+  // 按类别分行：P&ID 知识一行，DEXPI 知识一行
+  [...new Set(units.map(u => u.track))].forEach(tr => {
+    const row = document.createElement("div"); row.className = "track " + tr;
+    const nm = document.createElement("span"); nm.className = "name";
+    nm.textContent = units.find(u => u.track === tr).track_label; row.appendChild(nm);
+    units.filter(u => u.track === tr).forEach(u => {
+      const b = document.createElement("button");
+      b.textContent = u.title; b.className = u.id === id ? "on" : "";
+      const done = Object.keys(store.load(u.id)).length;
+      const n = document.createElement("span"); n.className = "tag"; n.textContent = ` ${done}/${u.count}`;
+      b.appendChild(n); b.onclick = () => open(u.id);
+      row.appendChild(b);
+    });
+    $("tabs").appendChild(row);
+  });
+  $("title").textContent = unit.title;
+  const me = units.find(u => u.id === id);
+  const bd = document.createElement("span"); bd.className = "badge " + me.track; bd.textContent = me.track_label;
+  $("title").appendChild(document.createTextNode(" ")); $("title").appendChild(bd);
+  $("notice").textContent = unit.review === "unreviewed"
+    ? "这个单元的讲解还没有经过工艺专家确认，仅供学习，不替代规程；真实作业的隔离方案必须由有资质的人审批。"
+    : "";
+  $("conceptList").innerHTML = unit.concepts.map(() => `<div class="card"><h3></h3><p></p></div>`).join("");
+  unit.concepts.forEach((c, i) => {
+    const card = $("conceptList").children[i];
+    card.querySelector("h3").textContent = c.title; card.querySelector("p").textContent = c.body;
+  });
+  // 还没开始答题就展开，开始了就收起，免得把图挤到屏幕下面
+  $("concepts").open = !unit.items.some(i => state[i.id]) && !itemId;
+  show(unit.items.findIndex(i => i.id === itemId));
+}
+
+const nextIndex = () => unit.items.findIndex(i => !state[i.id]);
+
+function dots(current) {
+  return `<div class="bar"><div class="dots">${unit.items.map((i, n) => {
+    const r = state[i.id];
+    const cls = r ? (r.unsure ? "unsure" : r.correct ? "ok" : "bad") : (n === current ? "now" : "");
+    return `<span class="dot ${cls}"></span>`;
+  }).join("")}</div><span class="tag">${Math.max(0, unit.items.filter(i => state[i.id]).length)} / ${unit.items.length}</span></div>`;
+}
+
+// at：指定要看哪一题（从知识点跳来），没有就是第一道没答的；指定的题答过也能重看重答
+async function show(at = -1) {
+  const n = at >= 0 ? at : nextIndex();
+  if (n < 0) return summary();
+  const item = unit.items[n];
+  const svg = await (await fetch(`/api/unit/${unit.id}/${item.id}.svg`)).text();
+  $("stage").innerHTML = `${dots(n)}<div id="pic"></div>
+    <div class="ask"></div><div class="choices"></div><div id="fb"></div>`;
+  $("pic").innerHTML = svg;
+  $("stage").querySelector(".ask").textContent = item.question || unit.question;
+  // given：题目给出的 XML（反向题），题干之后、选项之前
+  if ((item.given || []).length) {
+    const g = document.createElement("div"); g.className = "xml";
+    item.given.forEach(x => { const h = document.createElement("h4"), pre = document.createElement("pre");
+      h.textContent = x.title; pre.textContent = x.code; g.append(h, pre); });
+    $("stage").querySelector(".ask").after(g);
+  }
+  const box = $("stage").querySelector(".choices");
+  for (const o of (item.options || unit.options)) {
+    const b = document.createElement("button");
+    b.textContent = o.label; b.onclick = () => answer(item, o.key, box);
+    box.appendChild(b);
+  }
+}
+
+async function answer(item, choice, box) {
+  box.querySelectorAll("button").forEach(b => b.disabled = true);
+  const res = await fetch("/api/answer", {method: "POST", headers: {"Content-Type": "application/json"},
+                                          body: JSON.stringify({unit: unit.id, item: item.id, choice})});
+  const r = await res.json();
+  state[item.id] = {choice, correct: r.correct, unsure: r.unsure, kind: r.kind};
+  store.save();
+  $("concepts").open = false;
+  const word = r.answer_label;
+  const cls = r.unsure ? "unsure" : r.correct ? "ok" : "bad";
+  const head = r.unsure ? `没关系。这一处的答案是：${word}` : r.correct ? "对" : `不对，这一处是：${word}`;
+  $("fb").innerHTML = `<div class="feedback ${cls}"><b class="head"></b><div class="why"></div>
+    <div class="tipline"></div><div class="notions"></div><div class="next"><button class="primary"></button></div></div>`;
+  $("fb").querySelector(".head").textContent = head;
+  // 讲解按行分段，一段一个节点：英文是按整段查词典的
+  r.why.split("\n").forEach(t => { const d = document.createElement("div"); d.textContent = t; $("fb").querySelector(".why").appendChild(d); });
+  $("fb").querySelector(".tipline").textContent = r.tip || "";
+  // 这一题涉及的知识点。DEXPI 单元用同样的编号，之后可以从这里跳过去。
+  notions($("fb"), item, r);
+  extras($("fb").querySelector(".feedback"), r);
+  const last = nextIndex() < 0;
+  const nb = $("fb").querySelector(".next button");
+  nb.textContent = last ? "看小结" : "下一题";
+  nb.onclick = () => { show(); };
+  nb.focus();
+}
+
+// 答完后的 DEXPI 部分：事实表（类名、页码……）和 XML 片段。内容都来自后端，用 textContent 放，不当 HTML。
+function extras(box, r) {
+  if ((r.facts || []).length) {
+    const t = document.createElement("table"); t.className = "facts";
+    r.facts.forEach(([k, v]) => {
+      const tr = t.insertRow(), th = document.createElement("th");
+      th.textContent = k; tr.appendChild(th); tr.insertCell().textContent = v;
+    });
+    box.querySelector(".tipline").after(t);
+  }
+  if ((r.xml || []).length) {
+    const wrap = document.createElement("div"); wrap.className = "xml";
+    r.xml.forEach(x => {
+      const h = document.createElement("h4"), pre = document.createElement("pre");
+      h.textContent = x.title; pre.textContent = x.code; wrap.append(h, pre);
+    });
+    box.querySelector(".notions").before(wrap);
+  }
+}
+
+// 知识点：每个是个按钮，点了列出所有单元里挂了同一个编号的题，可以跳过去
+function notions(fb, item, r) {
+  const row = fb.querySelector(".notions");
+  if (!(r.concepts || []).length) return;
+  row.append(document.createTextNode("知识点："));
+  const jumps = document.createElement("div"); jumps.className = "jumps";
+  row.after(jumps);
+  r.concepts.forEach(c => {
+    const b = document.createElement("button"); b.textContent = c.name;
+    b.onclick = async () => {
+      const got = await (await fetch(`/api/concept/${c.id}`)).json();
+      jumps.innerHTML = "";
+      jumps.append(document.createTextNode(`同一个知识点，在两类知识里的题：`));
+      // 另一个类别的题排前面并写明类别：同一件事在 P&ID 和 DEXPI 里各是什么
+      const mine = units.find(u => u.id === unit.id).track;
+      const sorted = [...got.items].sort((a, b) => (a.track === mine) - (b.track === mine));
+      let last = "", line = null;
+      sorted.forEach(it => {
+        if (it.track !== last) {
+          last = it.track;
+          line = document.createElement("div");
+          const lab = document.createElement("span"); lab.className = "tr"; lab.textContent = it.track_label;
+          line.appendChild(lab); jumps.appendChild(line);
+        }
+        const j = document.createElement("button");
+        j.textContent = `${it.unit_title} 第 ${it.n} 题`;
+        if (it.unit === unit.id && it.item === item.id) j.className = "here";
+        else j.onclick = () => { window.scrollTo(0, 0); open(it.unit, it.item); };
+        line.appendChild(j);
+      });
+    };
+    row.appendChild(b);
+  });
+}
+
+function summary() {
+  const done = unit.items.map(i => ({...state[i.id], id: i.id}));
+  const right = done.filter(d => d.correct).length;
+  const unsure = done.filter(d => d.unsure).length;
+  const wrong = done.filter(d => !d.correct && !d.unsure);
+  $("stage").innerHTML = `${dots(-1)}<div class="card summary"><h2></h2><div class="lines"></div>
+    <button id="again">重新做一遍</button></div>`;
+  $("stage").querySelector("h2").textContent = `答对 ${right} / ${unit.items.length}`;
+  const lines = [];
+  if (unsure) lines.push(`有 ${unsure} 题你选了「我不确定」。拿不准的时候这样选是对的。`);
+  if (wrong.length) lines.push(`答错的是：${wrong.map(w => unit.kinds[w.kind] || w.kind).join("、")}。回头看那几题的讲解。`);
+  if (!wrong.length && !unsure) lines.push(unit.allright);
+  lines.push(unit.takeaway);
+  const div = $("stage").querySelector(".lines");
+  div.innerHTML = "<ul></ul>";
+  lines.forEach(t => { const li = document.createElement("li"); li.textContent = t; div.firstChild.appendChild(li); });
+  $("again").onclick = () => { state = {}; store.save(); show(); };
+}
+
+boot();
+</script>
+</html>

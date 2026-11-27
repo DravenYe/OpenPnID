@@ -1,0 +1,883 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/eip/plan.schema.json",
+  "title": "能量隔离方案文件",
+  "description": "结构错误在文件递给 AI 之前就拦下（项目说明 §4）。措施必填项随 rule_set 变化，由 eip/rules.py 在运行时校验，不在本 Schema 内硬编码。",
+  "type": "object",
+  "required": [
+    "boundary_analysis",
+    "category_requirement",
+    "energy_release",
+    "how_to_read",
+    "isolation_points",
+    "known_gaps",
+    "plan_confidence",
+    "plan_id",
+    "residual_energy",
+    "restoration_sequence",
+    "rule_set",
+    "rule_set_status",
+    "schema_version",
+    "scope",
+    "source_drawings",
+    "status",
+    "topology",
+    "unresolved_issues"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in_review",
+        "approved",
+        "superseded"
+      ]
+    },
+    "created_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewed_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "approved_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "generated_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "rule_set": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_drawings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "drawing_no",
+          "file_sha256",
+          "provenance"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "drawing_no": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "file_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "溯源必需（§7.6）"
+          },
+          "provenance": {
+            "enum": [
+              "native_cae",
+              "digitized"
+            ],
+            "description": "digitized 来源置信度必须降级（§7.3）"
+          }
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "target_objects"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "target_objects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/objectRef"
+          }
+        }
+      }
+    },
+    "boundary_analysis": {
+      "type": "array",
+      "description": "必须穷举每一个能量源边界。这是 AI 判断漏项的唯一依据，删一条等于隐瞒一条支路（§2.5）。",
+      "items": {
+        "type": "object",
+        "required": [
+          "boundary_id",
+          "energy_source",
+          "isolatable_by_valves",
+          "covered"
+        ],
+        "properties": {
+          "boundary_id": {
+            "type": "string"
+          },
+          "energy_source": {
+            "type": "object",
+            "required": [
+              "source_type"
+            ],
+            "properties": {
+              "media_on_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "line_numbers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "proteus_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "medium": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "取自 DEXPI 管线属性 fluidCode，不是人工填报"
+              }
+            }
+          },
+          "path_to_scope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/objectRef"
+            }
+          },
+          "isolatable_by_valves": {
+            "type": "boolean"
+          },
+          "blocked_by_control_valves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "handled_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cut_by_any": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "issue_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "all_paths_to_scope": {
+            "type": "array",
+            "description": "源到检修范围的全部简单通路（proteus_id）。旁路藏在这里——只给最短路会让审查者看不见并联通路。",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "path_count": {
+            "type": "integer"
+          },
+          "bypass_exists": {
+            "type": "boolean"
+          },
+          "paths_truncated": {
+            "type": "boolean"
+          },
+          "paths_note": {
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "description": "未切断的边界必须挂一个 issue_ref，禁止静默降级（§7.4）",
+            "if": {
+              "properties": {
+                "covered": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "issue_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "topology": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "hops": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/objectRef"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "to": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "line_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fluid_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dn": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "piping_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "isolation_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "point_id",
+          "ref",
+          "domain",
+          "origin",
+          "method",
+          "method_detail",
+          "necessity",
+          "coverage_verified_by_tool",
+          "field_verified"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "point_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ref": {
+            "type": "object",
+            "description": "运行时 UUID 不可持久化。重新载入优先按 stable_id 解析，找不到就报引用失效；没有 stable_id 时才按 proteus_id",
+            "properties": {
+              "stable_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "命名空间:PersistentID，跨图纸改版不变"
+              },
+              "proteus_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "drawing_no": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tag": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "edge": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "component_type": {
+            "type": "string"
+          },
+          "domain": {
+            "enum": [
+              "process",
+              "electrical"
+            ]
+          },
+          "origin": {
+            "enum": [
+              "computed",
+              "manual",
+              "computed_overridden"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method_detail": {
+            "type": "object"
+          },
+          "covers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required_for": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "necessity": {
+            "enum": [
+              "required",
+              "duplicate",
+              "redundant",
+              "ineffective",
+              "not_applicable",
+              "unknown"
+            ]
+          },
+          "duplicate_of": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coverage_verified_by_tool": {
+            "type": "boolean"
+          },
+          "ref_unresolved": {
+            "type": "boolean"
+          },
+          "resolves_issue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "field_verified": {
+            "type": "boolean"
+          },
+          "declared_category": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "工程师所选措施对应的等级"
+          },
+          "required_nodes": {
+            "type": "integer",
+            "description": "该措施需要绑定几台独立阀体"
+          },
+          "bound_nodes": {
+            "type": "integer",
+            "description": "实际绑定了几台"
+          }
+        }
+      }
+    },
+    "unresolved_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "issue_id",
+          "severity",
+          "kind",
+          "detail"
+        ],
+        "properties": {
+          "issue_id": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "blocking",
+              "warning",
+              "info"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "no_isolation_available",
+              "only_control_valves_available",
+              "boundary_not_covered"
+            ]
+          },
+          "boundary_ref": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "known_gaps": {
+      "type": "array",
+      "description": "工具没算的必须自报；'文件里没提'绝不能被读成'没问题'（§2.5、§7.7）",
+      "items": {
+        "type": "object",
+        "required": [
+          "domain",
+          "reason",
+          "detail"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "plan_confidence": {
+      "type": "object",
+      "required": [
+        "level",
+        "reasons"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "load_warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "kind",
+          "detail"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "blocking",
+              "warning",
+              "info"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "drawing_changed",
+              "reference_unresolved",
+              "scope_unresolved",
+              "point_affected"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["stable_id", "detail"],
+              "properties": {
+                "stable_id": {"type": "string"},
+                "detail": {"type": "string"}
+              }
+            }
+          },
+          "point_id": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "drawing_basis": {
+      "description": "方案依据的对象和它们的直接连接，按 PersistentID 记。图纸改版后载入时逐个核对",
+      "type": "object",
+      "required": ["complete", "objects"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "incomplete_because": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": "string"},
+        "objects": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["type", "links"],
+            "properties": {
+              "type": {"type": "string"},
+              "tag": {"type": ["string", "null"]},
+              "control_valve": {"type": "boolean"},
+              "links": {"type": "object"}
+            }
+          }
+        }
+      }
+    },
+    "alternative_plans": {
+      "type": "array"
+    },
+    "residual_energy": {
+      "type": "object",
+      "description": "隔离后管段内的残余能量。工具算不了，但不得用空数组冒充『已评估、没有』。",
+      "required": [
+        "assessed",
+        "why"
+      ],
+      "properties": {
+        "assessed": {
+          "const": false,
+          "description": "本工具无压力/温度/持液量数据，恒为 false"
+        },
+        "why": {
+          "type": "string"
+        },
+        "hints": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "restoration_sequence": {
+      "type": "object",
+      "description": "复位顺序。取决于工艺状态，不是隔离顺序的简单逆序，工具不生成。",
+      "required": [
+        "generated",
+        "why"
+      ],
+      "properties": {
+        "generated": {
+          "const": false
+        },
+        "why": {
+          "type": "string"
+        },
+        "points_to_restore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "validation": {
+      "type": "array"
+    },
+    "rule_set_status": {
+      "type": "object",
+      "description": "规则集成熟度。与 plan_confidence（本方案算得清不清楚）是两个维度。",
+      "required": [
+        "id",
+        "maturity"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "maturity": {
+          "enum": [
+            "draft",
+            "verified"
+          ]
+        },
+        "pending_verification": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "how_to_read": {
+      "type": "object",
+      "description": "给审查者（人或模型）的使用说明：哪些结论是算出来的、哪些根本没算、以及不许拿『文件没提』当作『没有问题』。",
+      "required": [
+        "verified_by_tool",
+        "not_verified_by_tool",
+        "rules_for_reviewers"
+      ],
+      "properties": {
+        "audience": {
+          "type": "string"
+        },
+        "verified_by_tool": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_verified_by_tool": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules_for_reviewers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "energy_release": {
+      "type": "object",
+      "description": "隔离之后必须做的能量释放与确认动作。切断只保证外面的能量进不来，管段内的压力、存料、余温与储能要另行释放并确认。",
+      "required": [
+        "steps"
+      ],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "design_complete"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "basis": {
+                "type": "string"
+              },
+              "design_complete": {
+                "type": "boolean"
+              },
+              "missing": {
+                "type": "array"
+              },
+              "detail": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "work_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release_detail": {
+      "type": "object"
+    },
+    "category_requirement": {
+      "type": "object",
+      "description": "本作业要求的最低隔离等级 vs 实际达到的等级。HSG 253 的用法是先按作业风险定最低等级，再在该级里选方法。",
+      "required": [
+        "work_type",
+        "meets_requirement"
+      ],
+      "properties": {
+        "work_type": {
+          "type": ["string", "null"]
+        },
+        "work_type_label": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "required_category": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "actual_category": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "meets_requirement": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "objectRef": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "运行时值，不可作持久引用"
+        },
+        "stable_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "命名空间:PersistentID，跨图纸改版不变"
+        },
+        "proteus_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "drawing_no": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

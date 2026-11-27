@@ -1,0 +1,2691 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>OpenPnID</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E %3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%232f6fe4%22/%3E %3Cpath d=%22M3.5 22H28.5%22 stroke=%22%23ffffff%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M7 16.5V27.5L15 16.5V27.5Z%22 fill=%22%232f6fe4%22 stroke=%22%23ffffff%22 stroke-width=%222%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M23.5 22V14%22 stroke=%22%23ffffff%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/%3E %3Ccircle cx=%2223.5%22 cy=%229.5%22 r=%224.3%22 fill=%22%232f6fe4%22 stroke=%22%23ffffff%22 stroke-width=%221.9%22/%3E %3C/svg%3E">
+<script src="/base.js"></script>
+<script src="/i18n.js"></script>
+<!--
+  Laid out the way a P&ID package is: menu bar, command ribbon, docked symbol
+  library on the left, the sheet in the middle, a property grid on the right,
+  and a status bar that always says where the cursor is. Light chrome, dark
+  text, dense — the sheet is the only bright thing on screen.
+-->
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root {
+    --chrome: #eceff1;      /* panels */
+    --chrome-2: #f6f7f8;    /* palette cells */
+    --desk: #5b6670;        /* around the sheet */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; overflow: hidden; color: var(--ink);
+    font-size: 12px; line-height: 1.45;
+    display: grid; background: var(--chrome);
+    grid-template-columns: 232px 1fr 304px;
+    grid-template-rows: 28px 42px 1fr auto 26px 24px;
+    grid-template-areas:
+      "menu   menu   menu"
+      "ribbon ribbon ribbon"
+      "left   canvas right"
+      "left   table  right"
+      "left   sheets right"
+      "status status status";
+  }
+
+  /* --- menu bar --- */
+  #menubar {
+    grid-area: menu; display: flex; align-items: center; gap: 2px;
+    padding: 0 8px; background: #dfe4e8; border-bottom: 1px solid var(--line);
+  }
+  #menubar .brand { font-weight: 700; letter-spacing: .02em; margin-right: 10px; }
+  #menubar .brand span { color: var(--accent); }
+  #menubar .doc { margin-left: auto; color: var(--ink-soft); font-size: 11px; }
+  #menubar .doc b { color: var(--ink); font-weight: 600; }
+
+  /* --- ribbon --- */
+  #ribbon {
+    grid-area: ribbon; display: flex; align-items: stretch; gap: 0;
+    background: var(--chrome); border-bottom: 1px solid var(--line);
+    padding: 0 6px; overflow-x: auto;
+  }
+  .group {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 2px 10px; border-right: 1px solid var(--line-soft); gap: 2px;
+  }
+  .group > .row { display: flex; gap: 3px; }
+  #ribbon button, #ribbon label { white-space: nowrap; }
+  html[lang="en"] .group { padding: 2px 6px; }
+  .group > .cap {
+    font-size: 9.5px; color: var(--ink-soft); text-align: center;
+    letter-spacing: .03em;
+  }
+
+  button, select, input { padding: 3px 8px; }
+
+  /* --- docks --- */
+  aside {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--chrome); overflow: hidden;
+  }
+  #left { grid-area: left; border-right: 1px solid var(--line); }
+  #right { grid-area: right; border-left: 1px solid var(--line); }
+  /* A narrow window gives the sheet more room; either side can be folded away. */
+  @media (max-width: 1100px) { body { grid-template-columns: 190px 1fr 260px; } }
+  body.no-left { grid-template-columns: 0 1fr 304px; }
+  body.no-right { grid-template-columns: 232px 1fr 0; }
+  body.no-left.no-right { grid-template-columns: 0 1fr 0; }
+  @media (max-width: 1100px) {
+    body.no-left { grid-template-columns: 0 1fr 260px; }
+    body.no-right { grid-template-columns: 190px 1fr 0; }
+  }
+  body.no-left #left, body.no-right #right { display: none; }
+  #status .fold { font-size: 11px; padding: 0 6px; }
+  .dock-title {
+    padding: 5px 9px; font-size: 11px; font-weight: 600; letter-spacing: .04em;
+    background: #dfe4e8; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .dock-title em { font-style: normal; color: var(--ink-soft); font-weight: 400; }
+  .dock-body { flex: 1; overflow: auto; padding: 8px; min-height: 0; }
+  .dock-body.tight { padding: 6px; }
+
+  /* --- symbol library --- */
+  #search { width: 100%; margin-bottom: 7px; padding: 4px 7px; }
+  .cat {
+    font-size: 10px; font-weight: 600; color: var(--ink-soft); margin: 9px 0 4px;
+    letter-spacing: .05em; border-bottom: 1px solid var(--line-soft);
+    padding-bottom: 2px;
+  }
+  .cat:first-child { margin-top: 0; }
+  /* Two levels, because DEXPI has two: the kind, then the class the symbol
+     sits under (阀门 / 管件 / 泵 …). 87 symbols in one list is unusable. */
+  .grp {
+    display: flex; align-items: center; gap: 4px; width: 100%;
+    font-size: 10.5px; color: var(--ink); background: none; border: 0;
+    padding: 3px 2px; margin-top: 2px; cursor: pointer; text-align: left;
+  }
+  .grp:hover { background: var(--chrome-2); }
+  .grp .tw {
+    font-size: 8px; color: var(--ink-soft); width: 8px; flex: none;
+    transition: transform .12s;
+  }
+  .grp[aria-expanded="false"] .tw { transform: rotate(-90deg); }
+  .grp .n { margin-left: auto; font-size: 9px; color: var(--ink-soft); }
+  .grp[aria-expanded="false"] + .grid { display: none; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .sym {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 2px; background: var(--chrome-2);
+  }
+  .sym svg {
+    width: 100%; height: 26px; background: #fff; border-radius: 2px;
+    box-shadow: none; display: block;
+  }
+  html[lang="en"] .sym span { word-break: normal; overflow-wrap: anywhere; }
+  .sym span {
+    font-size: 9.5px; line-height: 1.1; text-align: center; color: var(--ink);
+    word-break: break-all;
+  }
+  .sym.on span { color: #fff; }
+
+  /* --- canvas --- */
+  #canvas {
+    grid-area: canvas; overflow: auto; background: var(--desk); padding: 16px;
+    min-width: 0;
+  }
+  #canvas svg {
+    background: #fbfaf6; display: block; height: auto;
+    box-shadow: 0 2px 14px rgba(0,0,0,.45);
+    /* width is set in JS: the sheet is drawn in millimetres, so the zoom is
+       pixels per millimetre and the container's scrollbars do the panning. */
+  }
+  #zoomBar { display: flex; gap: 2px; align-items: center; }
+  #zoomBar button { padding: 0 5px; min-width: 20px; }
+  #canvas.placing { cursor: crosshair; }
+  /* --- CAD review --- */
+  #reviewCount { font-style: normal; color: var(--warn); font-weight: 600; }
+  #reviewBody .head { margin-bottom: 8px; }
+  #reviewBody .head b { display: block; word-break: break-all; }
+  #reviewBody .tools { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0; align-items: center; }
+  #reviewBody .tools label { display: flex; gap: 3px; align-items: center; }
+  #reviewBody h4 { margin: 12px 0 3px; font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+  #reviewBody details { border-top: 1px solid var(--line-soft); }
+  #reviewBody summary { cursor: pointer; padding: 4px 0; display: flex; gap: 6px; }
+  #reviewBody summary .n { margin-left: auto; color: var(--ink-soft); }
+  #reviewBody .layer { font-size: 10px; padding: 0 4px; border-radius: 3px; background: var(--accent-soft, #e6efff); color: var(--ink); white-space: nowrap; }
+  #reviewBody .layer.out { background: none; color: var(--ink-soft); }
+  .rv { padding: 4px 6px; border-left: 2px solid transparent; cursor: pointer; font-size: 11px; }
+  .rv:hover { background: var(--chrome-2); }
+  .rv.on { background: #fff; border-left-color: var(--accent); cursor: default; }
+  .rv .ref { color: var(--ink-soft); font-size: 10px; }
+  .rv form { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .rv form input[type=text], .rv form select { flex: 1 1 130px; min-width: 0; }
+  .rv .row { display: flex; gap: 4px; align-items: center; width: 100%; }
+  .rv .row span { flex: 1; word-break: break-all; }
+  .rv-given { display: flex; gap: 6px; padding: 2px 0; font-size: 11px; align-items: baseline; }
+  .rv-given span { flex: 1; word-break: break-all; }
+  .rv-err { color: #b3261e; font-size: 11px; margin: 4px 0; }
+  #canvas.boxing, #canvas.boxing * { cursor: crosshair !important; }
+  #cadUnderlay .cad-lines polyline { stroke: #6f7a85; stroke-width: .18; }
+  #cadUnderlay .cad-words text { fill: #6f7a85; stroke: none; font-family: sans-serif; }
+  svg.cad-only > :not(#cadUnderlay):not(#reviewMarks) { display: none; }
+  svg.cad-over > :not(#cadUnderlay):not(#reviewMarks) { opacity: .55; }
+  svg:not(.cad-on) > #cadUnderlay { display: none; }
+  svg.cad-on circle.port, svg.cad-on g.rv-asked { display: none; }
+  #reviewMarks circle { pointer-events: all; cursor: pointer; }
+  #reviewMarks .link { fill: #d9480f; fill-opacity: .55; }
+  #reviewMarks .name { fill: #1d5fbf; fill-opacity: .35; }
+  #reviewMarks .t-unchecked { fill: #e8a100; fill-opacity: .75; }
+  #reviewMarks .t-right { fill: #2b8a3e; fill-opacity: .7; }
+  #reviewMarks .t-false { fill: #c92a2a; fill-opacity: .7; }
+  #reviewMarks .t-missed { fill: #1d5fbf; fill-opacity: .8; }
+  #truthBody table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 6px 0; }
+  #truthBody td, #truthBody th { padding: 1px 4px; text-align: right; font-weight: 400; }
+  #truthBody td:first-child, #truthBody th:first-child { text-align: left; }
+  #truthBody th { color: var(--ink-soft); }
+  #truthBody .big { font-size: 13px; font-weight: 600; }
+  #reviewMarks .now { fill: none; stroke: #d9480f; stroke-width: .6; pointer-events: none; }
+  #reviewMarks .suggest { fill: rgba(217,72,15,.08); stroke: #d9480f; stroke-width: .4;
+    stroke-dasharray: 2 1; pointer-events: none; }
+  svg .rv-now line, svg .rv-now polyline, svg .rv-now path { stroke: #d9480f !important; stroke-width: .9 !important; }
+  .rv.good { border-left-color: #2b8a3e; }
+  .rv.bad { border-left-color: #c92a2a; }
+  #boxRect { fill: rgba(29,95,191,.12); stroke: #1d5fbf; stroke-width: .4; }
+  /* Bottom of the sheet, not over its title row; "稍后" puts it away. */
+  #resume { position: fixed; z-index: 30; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex;
+    gap: 10px; align-items: center; background: #fff; border: 1px solid var(--accent); border-radius: 6px;
+    padding: 8px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 12px; width: max-content; max-width: 92vw; }
+  #resume button { white-space: nowrap; }
+  #resume[hidden] { display: none; }
+  #palette .found { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 8px; }
+  #palette .onSheet { font-size: 11px; padding: 1px 6px; }
+  #insp table.nozzles td, #insp table.nozzles th { padding: 1px 2px; white-space: nowrap; }
+  #insp table.nozzles select { font-size: 11px; max-width: 84px; }
+  #ribbon button.minor { font-size: 11px; color: var(--ink-soft); }
+  /* --- sheets of the project --- */
+  #sheetBar { grid-area: sheets; display: flex; align-items: center; gap: 3px; padding: 0 6px;
+    border-top: 1px solid var(--line); background: var(--chrome); font-size: 11px; min-width: 0; overflow-x: auto; }
+  #sheetBar .sheetTab { font-size: 11px; padding: 1px 8px; border-radius: 3px 3px 0 0; }
+  /* The theme's selected button is white on blue; a sheet tab is selected by
+     looking like the page it opens, so it takes the ink back as well. */
+  #sheetBar .sheetTab.on, #sheetBar .sheetTab.on:hover { background: #fff; color: var(--ink);
+    font-weight: 600; border-color: var(--line); border-top: 2px solid var(--accent);
+    border-bottom-color: #fff; }
+  #sheetBar #projName { margin-right: 6px; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+  #sheetBar #pairing { margin-left: auto; white-space: nowrap; cursor: pointer; color: var(--ink-soft); }
+  #sheetBar #pairing.warn { color: #a32020; }
+  /* --- table view --- */
+  #tablePane { grid-area: table; display: none; height: 260px; flex-direction: column;
+    border-top: 2px solid var(--line); background: #fff; min-width: 0; }
+  body.tables #tablePane { display: flex; }
+  #tablePane .bar { display: flex; gap: 4px; align-items: center; padding: 3px 6px;
+    border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+  #tablePane .bar .tab.on { background: var(--accent); color: #fff; }
+  #tablePane .bar .sp { flex: 1; }
+  #tablePane .body { overflow: auto; flex: 1; }
+  #tablePane table { border-collapse: collapse; font-size: 11px; width: max-content; min-width: 100%; }
+  #tablePane th, #tablePane td { border: 1px solid var(--line-soft); padding: 0 3px; white-space: nowrap; }
+  #tablePane th { position: sticky; top: 0; background: #eef1f4; font-weight: 600; }
+  #tablePane td input { border: 0; width: 100%; min-width: 64px; font: inherit; background: transparent; }
+  #tablePane td input.dirty { background: #fff4c2; }
+  #tablePane tr.on td { background: #e3edff; }
+  #tablePane td.ro { color: var(--ink-soft); }
+  #boxSel { fill: rgba(37,99,235,.08); stroke: #2563eb; stroke-width: .4; stroke-dasharray: 2 1; }
+  #keysDialog { width: 440px; max-width: 94vw; padding: 14px 16px; border: 1px solid var(--line);
+    box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 12px; }
+  #keysDialog td { padding: 1px 8px 1px 0; } #keysDialog td:first-child { white-space: nowrap; font-weight: 600; }
+  #sheetDialog { width: 420px; max-width: 94vw; padding: 14px 16px; border: 1px solid var(--line);
+    box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 12px; }
+  #sheetDialog h3 { margin: 0 0 8px; font-size: 13px; }
+  #sheetDialog table { width: 100%; border-collapse: collapse; }
+  #sheetDialog th { text-align: left; font-weight: normal; color: var(--ink-soft); width: 72px; padding: 2px 6px 2px 0; }
+  #sheetDialog td input, #sheetDialog td select { width: 100%; }
+  #sheetDialog .foot { margin-top: 12px; display: flex; justify-content: flex-end; gap: 6px; }
+  #menubar .doc { cursor: pointer; }
+  #backfillDialog { width: 520px; max-width: 94vw; max-height: 80vh; padding: 14px 16px; border: 1px solid var(--line);
+    box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 12px; }
+  #backfillDialog h3 { margin: 0 0 8px; font-size: 13px; }
+  #backfillDialog h4 { margin: 10px 0 3px; font-size: 11px; color: var(--ink-soft); }
+  #backfillDialog ul { margin: 0; padding-left: 18px; }
+  #backfillDialog .foot { margin-top: 12px; display: flex; justify-content: flex-end; }
+  #cadDialog { width: 620px; max-width: 94vw; max-height: 86vh; padding: 14px 16px;
+    border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 12px; }
+  #cadDialog h3 { margin: 0 0 8px; font-size: 13px; }
+  #cadDialog h4 { margin: 12px 0 4px; font-size: 11px; color: var(--ink-soft); }
+  #cadDialog table { width: 100%; border-collapse: collapse; }
+  #cadDialog td { padding: 1px 4px 1px 0; }
+  #cadDialog td:nth-child(2) { color: var(--ink-soft); text-align: right; width: 44px; }
+  #cadDialog td select { width: 100%; }
+  #cadDialog .layers { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  #cadDialog .field { display: grid; grid-template-columns: 96px 1fr; gap: 4px; margin: 3px 0; align-items: center; }
+  #cadDialog .foot { display: flex; gap: 8px; margin: 12px -16px -14px; padding: 8px 16px;
+    align-items: center; position: sticky; bottom: -14px; background: #fff;
+    border-top: 1px solid var(--line-soft); }
+  #cadDialog .foot .gap { flex: 1; }
+  g.item.selected .hit { fill: var(--accent); fill-opacity: .16; }
+  /* what the selected note is about */
+  g.item.noteref .hit { fill: #7c3aed; fill-opacity: .18; }
+  g.pipeline.noteref { filter: drop-shadow(0 0 1.2px #7c3aed); }
+  g.item { cursor: move; }
+  g.item.dragging { opacity: .55; }
+  .pipeline .grab { cursor: ns-resize; }
+  .pipeline.selected polyline.pipe { stroke: var(--accent); stroke-width: 1.4; }
+  /* the line a valve being placed would go into */
+  g.pipeline.aim polyline.pipe { stroke: #d97706; stroke-width: 2; }
+  #insp input.linkFilter { display: block; width: 100%; margin-bottom: 3px; font-size: 11px; }
+  .pipeline.manual polyline.pipe { stroke-dasharray: none; }
+  .pipeline.manual .grab { cursor: move; }
+  #newLine, #newInst { margin-bottom: 10px; font-size: 12px; }
+  #newLine summary, #newInst summary { cursor: pointer; color: var(--ink-soft); }
+  #newLine label, #newInst label { display: flex; align-items: center;
+    gap: 6px; margin: 5px 0; }
+  #newLine label input:not([type=checkbox]),
+  #newInst label input:not([type=checkbox]) { flex: 1; min-width: 0; }
+  #newLine label.row, #newInst label.row { color: var(--ink-soft); }
+  #newLine label.row input, #newInst label.row input { flex: none; }
+  g.item:hover .hit { fill: var(--accent); fill-opacity: .07; }
+
+  /* --- property grid --- */
+  .tag { font-size: 16px; font-weight: 600; }
+  .cls { color: var(--accent); font-size: 11px; margin-bottom: 8px; }
+  h2 {
+    font-size: 10px; color: var(--ink-soft); text-transform: uppercase;
+    letter-spacing: .06em; margin: 13px 0 4px; font-weight: 600;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td {
+    text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+  }
+  th { color: var(--ink-soft); font-weight: 500; width: 38%; }
+  td input { width: 100%; padding: 1px 4px; }
+  #insp button { width: 100%; margin-top: 9px; padding: 5px; }
+  #insp td select { width: 100%; }
+  #insp label.row { display: flex; align-items: center; gap: 6px;
+    margin: 7px 0; font-size: 12px; color: var(--ink-soft); }
+  .hint { color: var(--ink-soft); font-size: 11px; margin: 0 0 8px; }
+  .issue { color: var(--warn); font-size: 11px; padding: 1px 0; }
+
+  /* --- dock tabs --- */
+  .tabs { display: flex; background: #dfe4e8; border-bottom: 1px solid var(--line); }
+  .tabs button {
+    flex: 1; border: 0; border-right: 1px solid var(--line); border-radius: 0;
+    background: #dfe4e8; padding: 5px 4px; font-size: 11px; font-weight: 600;
+    letter-spacing: .04em;
+  }
+  .tabs button:last-child { border-right: 0; }
+  .tabs button.on { background: var(--chrome); color: var(--accent); }
+  .tabs button .dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    margin-left: 4px; vertical-align: middle;
+  }
+  .pane { display: none; }
+  .pane.on { display: block; }
+
+  /* --- health check --- */
+  .verdict {
+    padding: 8px 9px; border-radius: 3px; margin-bottom: 10px;
+    font-weight: 600; border: 1px solid;
+  }
+  .verdict.pass { background: #e8f3ea; border-color: #9cc3a6; color: #1d5a2c; }
+  .verdict.warn { background: #fdf3e2; border-color: #dcbd85; color: #7a4d09; }
+  .verdict.fail { background: #fbeaea; border-color: #d5a2a2; color: #8d2020; }
+  .verdict small { display: block; font-weight: 400; margin-top: 3px; }
+  .dim {
+    display: grid; grid-template-columns: 14px 34px 1fr; gap: 6px;
+    align-items: baseline; padding: 4px 0;
+    border-bottom: 1px solid var(--line-soft); font-size: 11px;
+  }
+  .dim b { font-variant-numeric: tabular-nums; text-align: right; }
+  .dim .mk.pass { color: #1d7a34; } .dim .mk.warn { color: #b3730c; }
+  .dim .mk.fail { color: #c02626; }
+  .dim span.s { color: var(--ink-soft); }
+  .todo {
+    display: block; width: 100%; text-align: left; font-size: 11px;
+    padding: 4px 6px; margin: 2px 0; background: var(--chrome-2);
+    border: 1px solid var(--line-soft); line-height: 1.3;
+  }
+  .todo:hover { background: #fff; border-color: var(--accent); }
+  .todo .sev { font-weight: 600; margin-right: 4px; }
+  .todo .sev.blocking { color: #c02626; }
+  .todo .sev.major { color: #b3730c; }
+  .todo .sev.minor { color: var(--ink-soft); }
+  .todo .zn {
+    display: inline-block; min-width: 26px; padding: 0 3px; margin-right: 4px;
+    background: #dfe4e8; border-radius: 2px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- status bar --- */
+  #status {
+    grid-area: status; display: flex; align-items: center; gap: 0;
+    background: #dfe4e8; border-top: 1px solid var(--line);
+    font-size: 11px; color: var(--ink-soft);
+  }
+  #status > span { padding: 0 10px; border-right: 1px solid var(--line); }
+  #status > span:last-child { border: 0; margin-left: auto; }
+  #status b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  #histHint { color: var(--ink-soft); }
+  #delBtn:not(:disabled) { color: #a32020; }
+  .gone { color: var(--warn); font-size: 11px; margin-top: 6px; }
+</style>
+
+<div id="menubar">
+  <div class="brand">Open<span>PnID</span></div>
+  <a href="/help" target="_blank" style="margin-left:10px;font-size:12px">使用说明</a>
+  <button type="button" data-lang-toggle data-no-i18n style="margin-left:8px;font-size:12px">English</button>
+  <div class="doc" id="docHead" title="点这里改图头">图号 <b id="docNo">—</b> · <span id="docTitle">—</span></div>
+</div>
+
+<div id="ribbon">
+  <div class="group">
+    <div class="row">
+      <button id="newSheet" title="在工程里加一张空白图纸">新建…</button>
+      <button id="editHead" title="图号、图名、版次、设计校核审核批准">图头…</button>
+      <button id="projOpen" title="打开 .openpnid.json 工程文件（全部图纸）">打开工程…</button>
+      <input type="file" id="projFile" accept=".json" hidden>
+      <button id="projSave" title="把整个工程（全部图纸）存成一个文件">保存工程</button>
+      <button id="projNew" title="换成一个只有一张空白图纸的新工程">新工程…</button>
+      <button id="unitBtn" title="离心泵组、换热器、储罐、塔顶回流等典型单元，填几项参数，放到图上再改">单元模板…</button>
+    </div>
+    <div class="cap">图纸 Sheet</div>
+  </div>
+  <div class="group">
+    <div class="row">
+      <button id="undoBtn" disabled>↶ 撤销</button>
+      <button id="redoBtn" disabled>↷ 重做</button>
+      <button id="delBtn" disabled>🗑 删除</button>
+      <button id="tablesBtn" title="设备、管道、阀门、仪表表，可以在表里批量改（T）">表格</button>
+      <button id="keysBtn" title="快捷键一览（?）">快捷键</button>
+    </div>
+    <div class="cap">编辑 Edit　<span id="histHint"></span></div>
+  </div>
+  <div class="group">
+    <div class="row">
+      <button data-view="all" class="on">全部</button>
+      <button data-view="process">工艺</button>
+      <button data-view="utility">公用工程</button>
+      <button data-view="isolation">隔离</button>
+      <button data-view="instrument">仪表</button>
+    </div>
+    <div class="cap">显示集 View sets</div>
+  </div>
+  <div class="group">
+    <div class="row">
+      <input id="tag" placeholder="位号，空着自动编" title="空着时按图上已有的位号续号（P-101 → P-102）" style="width:118px">
+      <select id="rotation" title="放置角度">
+        <option value="0">0°</option>
+        <option value="90">90°</option>
+        <option value="180">180°</option>
+        <option value="270">270°</option>
+      </select>
+      <label title="放置时左右镜像"><input type="checkbox" id="mirror"> 镜像</label>
+      <button id="flip" title="把选中的对象左右翻转（M）">翻转</button>
+      <button id="reverseBtn" title="把选中的管件或管段调成反方向：进口变出口，两边管线跟着调（止回阀、安全阀装反时用）">调向</button>
+      <button id="turn" title="把选中的对象逆时针转 90°（R；Shift+R 顺时针）">旋转</button>
+      <button id="noteBtn" title="在图上放一段注释文字：点这里，再点图上要放的位置（N）">注释</button>
+    </div>
+    <div class="cap">放置 Placement</div>
+  </div>
+  <div class="group">
+    <div class="row">
+      <button id="exportDexpi" title="DEXPI 2 自己的格式，规范未来只保留它">DEXPI XML</button>
+      <button id="exportXml" title="目前多数软件读这个格式">Proteus XML</button>
+      <button id="exportDxf">DXF</button>
+      <button id="exportPdf">PDF</button>
+      <button id="exportSvg">SVG</button>
+      <button id="exportXlsx">清单 xlsx</button>
+      <button id="setPdf" title="工程里全部图纸，一张一页">整套 PDF</button>
+      <button id="setXlsx" title="全部图纸合在一起的设备表、管道表、阀门表、仪表索引">整套清单</button>
+      <button id="setZip" title="每张图纸的 DEXPI XML 和 Proteus XML，跨页符互相写明对方">整套 DEXPI</button>
+      <button id="toIsolation" hidden title="把当前图直接送到能量隔离模块">去做隔离方案 →</button>
+    </div>
+    <div class="cap">导出 Export</div>
+  </div>
+  <div class="group">
+    <div class="row">
+      <button id="importBtn" title="别人导出的 DEXPI / Proteus XML">导入 DEXPI…</button>
+      <input type="file" id="importFile" accept=".xml,.XML,.dxf,.DXF,.dwg,.DWG" hidden>
+      <button id="importCad" class="minor" title="实验性：从 CAD 图（DXF、DWG）起草，逐条确认待确认项">从 CAD 起草…</button>
+      <button id="backfillBtn" title="用阀门表或设备表（Excel）补类型、管径、介质，表和图不一致的地方会列出来">用表补充…</button>
+      <input type="file" id="backfillFile" accept=".xlsx,.xlsm" hidden>
+    </div>
+    <div class="cap">导入 Import</div>
+  </div>
+  <div class="group">
+    <div class="row">
+      <button id="loadRef" title="DEXPI 2.0.1 规范附带的参考 P&ID（DEXPI XML），CC BY 4.0，DEXPI e.V.">DEXPI 参考图</button>
+      <button id="loadC01" title="同一个装置的 DEXPI 1.3 参考图 C01（Proteus XML），CC BY 4.0，DEXPI e.V.">C01（Proteus）</button>
+    </div>
+    <div class="cap">示例 Samples</div>
+  </div>
+</div>
+
+<aside id="left">
+  <div class="dock-title">符号库 <em id="symCount"></em></div>
+  <div class="dock-body tight">
+    <input id="search" placeholder="搜索：中文、英文、类名、位号">
+    <div id="palette"></div>
+  </div>
+</aside>
+
+<div id="canvas"></div>
+
+<aside id="right">
+  <div class="tabs">
+    <button data-pane="paneProps" class="on">属性</button>
+    <button data-pane="paneCheck">体检 <span class="dot" id="checkDot"></span></button>
+    <button data-pane="paneReview" id="reviewTab" hidden>待确认 <em id="reviewCount"></em></button>
+  </div>
+  <div class="dock-body">
+    <div class="pane on" id="paneProps">
+      <p class="hint" id="inspHint">点图上的设备、阀、管线或仪表泡。<br>
+        拖动对象可移动（吸附 2.5 mm 网格）；拖动管线可把那一段挪到旁边，
+        双击手工走线的管线恢复自动。</p>
+      <details id="newLine">
+        <summary>新管线的默认值</summary>
+        <label>线号 <input id="nlNo" value="1001"></label>
+        <label>介质 <input id="nlFluid" value="P"></label>
+        <label>DN <input id="nlDn" value="80"></label>
+        <label>管道等级 <input id="nlClass" placeholder="选填"></label>
+        <label>保温 <input id="nlIns" placeholder="如 H.40，选填"></label>
+        <label class="row"><input type="checkbox" id="nlBump" checked>
+          连完一段后线号 +1</label>
+      </details>
+      <details id="newInst">
+        <summary>放一个仪表泡</summary>
+        <label>位号 <input id="niTag" placeholder="PIC-901"></label>
+        <p class="hint" id="niMeaning"></p>
+        <label>首位字母 <input id="niFirst" placeholder="P" maxlength="1"></label>
+        <label>首位修饰 <input id="niMod" placeholder="D、Q（多数没有）" maxlength="1"></label>
+        <label>后续字母 <input id="niSucc" placeholder="IC"></label>
+        <label>回路号 <input id="niLoop" placeholder="选填"></label>
+        <label class="row"><input type="checkbox" id="niPanel">
+          控制室（泡上加一横）</label>
+        <label class="row" title="DEXPI 的 ProcessSafetyFunction，画成 ISA 的联锁菱形，菱形里写位号（如 IS-1）">
+          <input type="checkbox" id="niInterlock"> 联锁（菱形）</label>
+        <button id="niPlace">点图上放置</button>
+        <p class="hint">放好后点它，测点可以选设备、管嘴或管线，驱动选阀；也可以从管线拖到仪表泡上接测点。</p>
+      </details>
+      <div id="insp"></div>
+      <h2>未接管嘴</h2>
+      <div id="issues"></div>
+    </div>
+    <div class="pane" id="paneCheck">
+      <label style="font-size:11px;color:var(--ink-soft)">按用途判定
+        <select id="profileSel" style="width:100%;margin:4px 0 8px">
+          <option value="dexpi">DEXPI 图纸是否成立</option>
+          <option value="isolation">能否支撑隔离方案与作业票</option>
+        </select></label>
+      <div id="checkBody"><p class="hint">正在体检……</p></div>
+    </div>
+    <div class="pane" id="paneReview">
+      <div id="reviewBody"></div>
+    </div>
+  </div>
+</aside>
+
+<section id="tablePane">
+  <div class="bar">
+    <button class="tab" data-table="equipment">设备表</button>
+    <button class="tab" data-table="pipes">管道表</button>
+    <button class="tab" data-table="valves">阀门表</button>
+    <button class="tab" data-table="instruments">仪表表</button>
+    <span class="sp"></span>
+    批量填 <select id="fillCol"></select>
+    <input id="fillVal" placeholder="值" style="width:90px">
+    <button id="fillRows" title="把这个值填到勾选的行（勾选和画布上的选中是同一组）">填到勾选的行</button>
+    <button id="tableLocate" title="在图上找到勾选的第一行，打开它的属性；在图纸外面的先挪回图框">定位</button>
+    <button id="tableDelete" title="删掉勾选的行对应的对象，算一步，可撤销">删除勾选的</button>
+    <button id="tableSave" class="primary" title="表里改过的格子一起保存，算一步，可撤销">保存修改</button>
+    <button id="tableDrop" title="放弃表里还没保存的修改">放弃</button>
+  </div>
+  <div class="body" id="tableBody"></div>
+</section>
+<nav id="sheetBar">
+  <span id="projName" title="工程名，点一下改">未命名工程</span>
+  <span id="sheetTabs"></span>
+  <button id="sheetAdd" title="在工程里加一张空白图纸">＋</button>
+  <button id="sheetDel" title="把这张图纸从工程里删掉（不能撤销）">删这张</button>
+  <span id="pairing" title="各张图之间的跨页符配对情况，点开看明细"></span>
+</nav>
+<div id="status">
+  <button class="fold" id="foldLeft" title="收起 / 打开左边的符号库（[）">◧ 符号库</button>
+  <span>X <b id="mx">—</b>　Y <b id="my">—</b> mm</span>
+  <span>选中 <b id="stSel">—</b></span>
+  <span>待放置 <b id="stPend">—</b></span>
+  <span>手工走线 <b id="stManual">0</b></span>
+  <span id="zoomBar">
+    <button id="zoomOut" title="缩小（-）">−</button>
+    <b id="stZoom">—</b>
+    <button id="zoomIn" title="放大（+）">+</button>
+    <button id="zoomFit" title="适应窗口（0）">适应</button>
+    <button id="zoom1" title="按图纸实际毫米显示（1）">1:1</button>
+  </span>
+  <span id="stCounts">—</span>
+  <button class="fold" id="foldRight" title="收起 / 打开右边的属性页（]）">属性 ◨</button>
+</div>
+
+<script>
+const J = {headers: {"Content-Type": "application/json"}};
+const $ = id => document.getElementById(id);
+// Piping first. The equipment section is 29 groups and 76 symbols now, and
+// it was pushing valves and fittings — the things a P&ID is mostly made of —
+// off the bottom of the panel.
+const CATEGORY = {
+  piping_component: "管件与阀门 Piping",
+  actuator: "执行机构 Actuator",
+  off_page: "跨页 Off-page",
+  equipment: "设备 Equipment",
+};
+// Which groups start open, by DEXPI class name. The rest collapse: PipeFitting
+// alone is 23 symbols, and a palette you scroll past to reach a valve is the
+// thing being fixed here. A search opens everything regardless.
+const OPEN_GROUPS = new Set([
+  "OperatedValve", "CheckValve", "SafetyValveOrFitting", "Pump", "Vessel",
+]);
+const collapsed = new Set();
+
+let catalog = [];
+let pendingClass = null;
+let pendingBubble = false;
+let pendingBranch = false;    // next click on a line puts a tee there
+let pendingNote = false;      // next click on the sheet puts a note there
+
+/* A valve or fitting with a way in and a way out can go into a drawn line. */
+function insertable(key) {
+  const c = (catalog || []).find(x => x.key === key);
+  return !!c && c.kind === "piping_component" && (c.ports || []).length >= 2;
+}
+
+/* What the server is asked to place for a palette entry: the palette's
+   control valve is a globe valve with an actuator, put down in one go. */
+function placeBody(key) {
+  const c = (catalog || []).find(x => x.key === key) || {};
+  return c.base ? {dexpi_class: c.base, actuated: true} : {dexpi_class: key};
+}
+
+/* One place for every way a symbol reaches the sheet — click, drop, or onto
+   a line. On a line it goes into the line; elsewhere it is placed. */
+async function dropSymbol(key, p, pipeId) {
+  const body = {...placeBody(key), x: p.x, y: p.y, tag: $("tag").value || null};
+  const onLine = pipeId && insertable(key);
+  const out = await (await fetch(onLine ? "/api/insert" : "/api/place", {method: "POST", ...J,
+    body: JSON.stringify(onLine ? {...body, pipe: pipeId}
+                                : {...body, rotation: +$("rotation").value || 0,
+                                   mirrored: $("mirror").checked})})).json();
+  endPending();
+  if (out.error) { alert(out.error); return; }
+  $("tag").value = "";              // a typed tag is used once
+  selected = out.placed || selected;
+  // A reducer in a line: ask the small end, and the line downstream takes it.
+  if (onLine && body.dexpi_class === "PipeReducer" && out.placed) {
+    const small = prompt("异径管小头口径 DN（出口一侧的管线和阀门跟着改；空着以后在属性页填 SizeOut）", "");
+    if (small && small.trim())
+      await fetch("/api/item/" + encodeURIComponent(out.placed), {method: "POST", ...J,
+        body: JSON.stringify({attrs: {SizeOut: small.trim()}})});
+  }
+  refresh();
+}
+
+/* The line under the pointer, if any (ignoring what is being dragged). */
+function pipeAt(clientX, clientY, except) {
+  return pipesAt(clientX, clientY, except)[0] || null;
+}
+
+/* Every line under the pointer, top first. Where two cross, both are there,
+   and the top one is not always the one meant: in pilot sheet B a pump's
+   discharge valve went into the steam line crossing it, unnoticed. */
+function pipesAt(clientX, clientY, except) {
+  const out = [];
+  for (const el of document.elementsFromPoint(clientX, clientY)) {
+    const g = el.closest && el.closest("g.pipeline");
+    if (g && g !== except && !out.includes(g.dataset.pipe)) out.push(g.dataset.pipe);
+  }
+  return out;
+}
+
+function lineName(pipeId) {
+  const p = (doc.pipes || []).find(x => x.id === pipeId);
+  if (!p) return pipeId;
+  const more = [p.dn && "DN" + p.dn, p.piping_class].filter(Boolean).join(" · ");
+  return (p.line_number || pipeId) + (more ? `（${more}）` : "");
+}
+
+/* While a valve is on its way into a line: light the line it would go into
+   and say which, before the click. */
+function aimAt(clientX, clientY, except) {
+  const hits = clientX === null ? [] : pipesAt(clientX, clientY, except);
+  document.querySelectorAll("g.pipeline.aim").forEach(g =>
+    g.classList.toggle("aim", g.dataset.pipe === hits[0]));
+  if (hits[0]) {
+    const g = document.querySelector(`g.pipeline[data-pipe="${CSS.escape(hits[0])}"]`);
+    if (g) g.classList.add("aim");
+  }
+  const others = hits.slice(1).map(lineName).filter(n => n !== lineName(hits[0]));
+  $("stPend").textContent = !hits.length ? "插到管线上：移到要插的那条线上"
+    : `插到 ${lineName(hits[0])}` + (others.length ? `；这里还有 ${others.join("、")}，挪开一点再放` : "");
+  return hits;
+}
+
+function clearAim() {
+  document.querySelectorAll("g.pipeline.aim").forEach(g => g.classList.remove("aim"));
+}
+
+/* Two lines under the drop: ask, rather than take the top one. */
+function confirmLine(hits) {
+  if (hits.length < 2) return hits[0] || null;
+  const names = [...new Set(hits.map(lineName))];
+  if (names.length < 2) return hits[0];
+  return confirm(`这里有几条管线重叠或交叉：${names.join("、")}。\n插到 ${names[0]}？` +
+                 `\n（不是的话点“取消”，挪开一点再放）`) ? hits[0] : null;
+}
+
+function endPending() {
+  clearAim();
+  pendingClass = null; pendingBubble = false; pendingBranch = false; pendingNote = false;
+  document.querySelectorAll(".sym").forEach(o => o.classList.remove("on"));
+  $("canvas").classList.remove("placing");
+  $("stPend").textContent = "—";
+}
+let fromPort = null;
+let selected = null;
+let view = "all";
+
+/* DEXPI attribute names end in boilerplate: MaterialOfConstruction
+   *CodeAssignmentClass*, HeatTracingType*Specialization*. The suffix says
+   how DEXPI models the attribute, not what it is, and at forty characters
+   it pushes the value off the panel. Shortened for the label only — the
+   key that gets saved, and the tooltip, stay the real name. */
+const ATTR_NOISE = /(AssignmentClass|Specialization|Representation)$/;
+
+function shortAttr(k) {
+  const short = String(k).replace(ATTR_NOISE, "");
+  return short || k;
+}
+
+function table(rows, editable) {
+  if (!rows.length) return "";
+  return "<table>" + rows.map(([k, v]) => {
+    const cell = editable
+      ? `<input data-attr="${k}" value="${String(v ?? "").replace(/"/g, "&quot;")}">`
+      : (v ?? "—");
+    return `<tr><th title="${k}">${shortAttr(k)}</th><td>${cell}</td></tr>`;
+  }).join("") + "</table>";
+}
+
+/* ---------- symbol library ---------- */
+
+function symbolCell(c) {
+  const [minx, miny, maxx, maxy] = c.bbox, pad = 1.5;
+  const w = Math.max(maxx - minx, 1) + pad * 2;
+  const h = Math.max(maxy - miny, 1) + pad * 2;
+  const box = `${minx - pad} ${-maxy - pad} ${w} ${h}`;
+  const title = [c.label, c.id, c.iso_symbol].filter(Boolean).join("\n");
+  return `<button class="sym" data-c="${c.key}" title="${title}" draggable="true">
+    <svg viewBox="${box}" preserveAspectRatio="xMidYMid meet">${c.svg}</svg>
+    <span>${c.label}</span></button>`;
+}
+
+// What a process engineer reaches for first, in the order they reach for it.
+// The rest stays in DEXPI's own groups below.
+const COMMON = ["GateValve", "GlobeValve", "ControlValve", "BallValve", "ButterflyValve",
+  "SwingCheckValve", "SpringLoadedGlobeSafetyValve", "LineBlind", "PipeReducer", "PipeTee",
+  "Strainer", "CentrifugalPump", "Tank", "PressureVessel", "TubularHeatExchanger", "ProcessColumn"];
+let english = {};    // Chinese label -> English, so either language finds a symbol
+
+function drawPalette(filter) {
+  const q = (filter || "").trim().toLowerCase();
+  const hit = c => !q || [c.label, english[c.label], c.key, c.id, c.iso_symbol]
+    .filter(Boolean).some(s => s.toLowerCase().includes(q));
+  const shown = catalog.filter(hit);
+  let html = "";
+  // Objects already on the sheet whose tag matches: jump to them.
+  const tagged = q ? (doc.items || []).filter(i => (i.tag || "").toLowerCase().includes(q))
+                          .slice(0, 12) : [];
+  if (tagged.length) {
+    html += `<div class="cat">图上的对象 · ${tagged.length}</div><div class="found">` +
+      tagged.map(i => `<button class="onSheet" data-item="${i.id}">${i.tag}</button>`).join("") + "</div>";
+  }
+  if (!q) {
+    const common = COMMON.map(k => catalog.find(c => c.key === k)).filter(Boolean);
+    html += `<div class="cat">常用 Common · ${common.length}</div>` +
+      `<div class="grid">${common.map(symbolCell).join("")}</div>`;
+  }
+  for (const [kind, caption] of Object.entries(CATEGORY)) {
+    const inKind = shown.filter(c => c.kind === kind);
+    if (!inKind.length) continue;
+    html += `<div class="cat">${caption} · ${inKind.length}</div>`;
+    // DEXPI's own subdivision, biggest group first.
+    const groups = new Map();
+    for (const c of inKind) {
+      if (!groups.has(c.group)) groups.set(c.group, []);
+      groups.get(c.group).push(c);
+    }
+    const ordered = [...groups.entries()]
+      .sort((a, b) => b[1].length - a[1].length);
+    for (const [group, items] of ordered) {
+      const label = items[0].group_label;
+      // A search is a request to see the hits, not to hunt for them.
+      const open = q ? true : !collapsed.has(group);
+      // One group in a kind is not a subdivision; show it flat.
+      if (ordered.length === 1) {
+        html += `<div class="grid">${items.map(symbolCell).join("")}</div>`;
+        continue;
+      }
+      html += `<button class="grp" data-g="${group}" aria-expanded="${open}"
+                 title="DEXPI 类 ${group}"><span class="tw">&#9660;</span>
+                 ${label}<span class="n">${items.length}</span></button>
+               <div class="grid">${items.map(symbolCell).join("")}</div>`;
+    }
+  }
+  $("palette").innerHTML = html || `<p class="hint">没有匹配的符号。</p>`;
+  document.querySelectorAll(".grp").forEach(b => {
+    b.onclick = () => {
+      const g = b.dataset.g;
+      collapsed.has(g) ? collapsed.delete(g) : collapsed.add(g);
+      drawPalette($("search").value);
+    };
+  });
+  $("symCount").textContent = `${shown.length}/${catalog.length}`;
+  document.querySelectorAll("#palette .onSheet").forEach(b => {
+    b.onclick = () => {
+      selected = b.dataset.item;
+      refresh().then(() => {
+        const g = document.querySelector(`g.item[data-item="${CSS.escape(selected)}"]`);
+        if (g) g.scrollIntoView({block: "center", inline: "center"});
+      });
+    };
+  });
+  document.querySelectorAll(".sym").forEach(b => {
+    b.ondragstart = ev => { ev.dataTransfer.setData("text/x-openpnid-symbol", b.dataset.c); dragKey = b.dataset.c; };
+    b.ondragend = () => { dragKey = null; clearAim(); $("stPend").textContent = "—"; };
+    b.onclick = () => {
+      pendingClass = pendingClass === b.dataset.c ? null : b.dataset.c;
+      document.querySelectorAll(".sym").forEach(o =>
+        o.classList.toggle("on", o.dataset.c === pendingClass));
+      $("canvas").classList.toggle("placing", !!pendingClass);
+      const c = catalog.find(x => x.key === pendingClass);
+      $("stPend").textContent = c ? c.label : "—";
+    };
+  });
+}
+
+/* ---------- property grid ---------- */
+
+/* What a newly drawn pipe is. It used to be line 1001, fluid P, DN 80 for
+   every pipe on every drawing — the server has taken all three since the
+   endpoint existed, the page simply never asked. A drawing whose lines are
+   all numbered 1001 is not a drawing anybody can work from. */
+function newLineValues() {
+  const v = id => ($(id).value || "").trim();
+  const out = {line_number: v("nlNo"), fluid_code: v("nlFluid"), dn: v("nlDn")};
+  if (v("nlClass")) out.piping_class = v("nlClass");
+  if (v("nlIns")) out.insulation = v("nlIns");
+  return out;
+}
+
+/* Drawing a line usually means drawing the next one after it, so the number
+   steps on its own. Only the trailing digits move; a prefix like
+   "PL-1001-A" keeps its shape. */
+function bumpTrailingNumber(value) {
+  const m = String(value).match(/^(.*?)(\d+)(\D*)$/);
+  if (!m) return value;
+  return m[1] + String(Number(m[2]) + 1).padStart(m[2].length, "0") + m[3];
+}
+
+function bumpLineNumber() {
+  if (!$("nlBump").checked) return;
+  $("nlNo").value = bumpTrailingNumber($("nlNo").value);
+}
+
+async function showPipe(id) {
+  selected = id;
+  document.querySelectorAll("g.item").forEach(g =>
+    g.classList.remove("selected"));
+  document.querySelectorAll("g.pipeline").forEach(g =>
+    g.classList.toggle("selected", g.dataset.pipe === id));
+  if (!multi.has(id)) { multi.clear(); multi.add(id); }
+  paintSelection();
+  const card = await (await fetch("/api/pipe/" + encodeURIComponent(id))).json();
+  if (card.error) return;
+  $("stSel").textContent = card.fields[0].value || card.id;
+  $("delBtn").disabled = false;
+  $("inspHint").textContent = "";
+  const rows = card.fields.map(f => [f.key, f.value, f.label]);
+  const shared = card.siblings.length
+    ? `<p class="hint">线号 ${card.fields[0].value || "—"} 还有 ${card.siblings.length}
+       段。线号、介质、等级属于整条线，改这里只改这一段。</p>` : "";
+  $("insp").innerHTML = `
+    <div class="tag">${card.fields[0].value || card.id}</div>
+    <div class="cls">管段 · 走线${card.routed}</div>
+    <h2>工程属性</h2>
+    ${labelledTable(rows)}
+    ${shared}
+    <button id="savePipe">保存到图和 DEXPI</button>
+    <button id="branchHere" title="在这段管线上点一个位置放三通，再点支管要接到的接口">从这段管线引支管</button>
+    <button id="delHere" style="color:#a32020">删除这段管线（Delete 键）</button>
+    <h2>两端</h2>
+    ${table([["起", card.from], ["止", card.to]])}
+    ${Object.keys(card.line_attrs).length
+      ? "<h2>这条线上的其它属性（原文件带来，只读）</h2>"
+        + table(Object.entries(card.line_attrs)) : ""}`;
+  const del = $("delHere");
+  if (del) del.onclick = removeSelected;
+  $("branchHere").onclick = () => {
+    endPending();
+    pendingBranch = true;
+    $("canvas").classList.add("placing");
+    $("stPend").textContent = "引支管：点管线上分支的位置";
+  };
+  $("savePipe").onclick = async () => {
+    const body = {};
+    document.querySelectorAll("#insp input[data-attr]").forEach(el => {
+      body[el.dataset.attr] = el.value;
+    });
+    await fetch("/api/pipe/" + encodeURIComponent(id),
+                {method: "POST", ...J, body: JSON.stringify(body)});
+    refresh();
+  };
+}
+
+/* Like table(), but the row heading is a human label and the key that gets
+   saved rides on the input. */
+function labelledTable(rows) {
+  return "<table>" + rows.map(([k, v, label]) =>
+    `<tr><th title="${k}">${label}</th><td><input data-attr="${k}" ` +
+    `value="${String(v ?? "").replace(/"/g, "&quot;")}"></td></tr>`
+  ).join("") + "</table>";
+}
+
+/* A trip's card: what it stops, and which interlocks drive it. */
+async function showTrip(id) {
+  selected = id;
+  if (!multi.has(id)) { multi.clear(); multi.add(id); }
+  paintSelection();
+  const card = await (await fetch("/api/trip/" + encodeURIComponent(id))).json();
+  if (card.error) return;
+  $("stSel").textContent = card.text;
+  $("delBtn").disabled = false;
+  $("inspHint").textContent = "";
+  $("insp").innerHTML = `
+    <div class="tag">${esc(card.text)}</div>
+    <div class="cls">电气动作（ActuatingElectricalFunction）</div>
+    <table><tr><th>停什么</th><td><input id="tripText" value="${esc(card.text)}"></td></tr></table>
+    <p class="hint">由 ${card.from.map(f => esc(f.label)).join("、") || "（还没有联锁驱动它）"} 触发。
+      DEXPI 2.0.1 的电气动作不能直接指向设备，所以设备只写在文字里，隔离模块不会把它当隔离手段。</p>
+    <button id="saveTrip">保存到图和 DEXPI</button>
+    <button id="delHere" style="color:#a32020">删除这个电气动作（Delete 键）</button>`;
+  $("delHere").onclick = removeSelected;
+  $("saveTrip").onclick = async () => {
+    const out = await (await fetch("/api/trip/" + encodeURIComponent(id), {method: "POST", ...J,
+      body: JSON.stringify({text: $("tripText").value})})).json();
+    if (out.error) { alert(out.error); return; }
+    refresh();
+  };
+}
+
+/* A note's card: its words (several lines), its number (注1) and its height. */
+async function showNote(id) {
+  selected = id;
+  document.querySelectorAll("g.item").forEach(g =>
+    g.classList.toggle("selected", g.dataset.item === id));
+  if (!multi.has(id)) { multi.clear(); multi.add(id); }
+  paintSelection();
+  const card = await (await fetch("/api/note/" + encodeURIComponent(id))).json();
+  if (card.error) return;
+  $("stSel").textContent = "注释";
+  $("delBtn").disabled = false;
+  $("inspHint").textContent = "";
+  $("insp").innerHTML = `
+    <div class="tag">注释</div>
+    <div class="cls">DEXPI Note · 图上的说明文字</div>
+    <h2>文字</h2>
+    <textarea id="noteText" rows="5" style="width:100%;box-sizing:border-box"
+      title="可以多行；Ctrl+Enter 保存">${esc(card.text)}</textarea>
+    <table>
+      <tr><th title="LocalNoteIdentifier">编号</th>
+          <td><input id="noteNumber" value="${esc(card.number)}" placeholder="空着不编号；填 1 显示为注1："></td></tr>
+      <tr><th>字高 mm</th>
+          <td><select id="noteSize">${card.sizes.map(s =>
+            `<option value="${s}"${s === card.size ? " selected" : ""}>${s}</option>`).join("")}</select></td></tr>
+    </table>
+    <h2 title="DEXPI 的 ReferencedNotes">关于</h2>
+    <div id="noteAbout">${card.about.length ? card.about.map(t =>
+      `<div class="row">${esc(t.label)} <button class="minor" data-drop="${esc(t.id)}" title="不再指向它">✕</button></div>`
+    ).join("") : `<p class="hint">还没指向任何对象。说明某台设备、某段管线的注释，在这里选上它，导出时就连在一起。</p>`}</div>
+    <div class="row"><select id="noteTarget"><option value="">选一个对象或管线</option>
+      <optgroup label="设备、阀门、管件、仪表">${card.targets.map(t =>
+        `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join("")}</optgroup>
+      <optgroup label="管线">${card.pipe_targets.map(t =>
+        `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join("")}</optgroup></select>
+      <button id="noteAdd">加上</button></div>
+    <button id="saveNote">保存到图和 DEXPI</button>
+    <button id="delHere" style="color:#a32020">删除这段注释（Delete 键）</button>
+    <p class="hint">拖动可以挪位置；导出 DEXPI XML 时是一个 Note 对象（编号、文字），图上是它的文字标注。</p>`;
+  $("delHere").onclick = removeSelected;
+  const save = async () => {
+    const out = await (await fetch("/api/note/" + encodeURIComponent(id), {method: "POST", ...J,
+      body: JSON.stringify({text: $("noteText").value, number: $("noteNumber").value,
+                            size: +$("noteSize").value})})).json();
+    if (out.error) { alert(out.error); return; }
+    refresh();
+  };
+  $("saveNote").onclick = save;
+  // What it is about: shown on the sheet while the note is selected.
+  const about = card.about.map(t => t.id);
+  about.forEach(ref => document.querySelectorAll(
+    `g.item[data-item="${CSS.escape(ref)}"], g.pipeline[data-pipe="${CSS.escape(ref)}"]`)
+    .forEach(g => g.classList.add("noteref")));
+  const setAbout = async list => {
+    const out = await (await fetch("/api/note/" + encodeURIComponent(id), {method: "POST", ...J,
+      body: JSON.stringify({about: list})})).json();
+    if (out.error) { alert(out.error); return; }
+    refresh();
+  };
+  $("noteAdd").onclick = () => {
+    const pick = $("noteTarget").value;
+    if (pick && !about.includes(pick)) setAbout([...about, pick]);
+  };
+  document.querySelectorAll("#noteAbout [data-drop]").forEach(b =>
+    b.onclick = () => setAbout(about.filter(x => x !== b.dataset.drop)));
+  $("noteText").addEventListener("keydown", ev => {
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); save(); }
+  });
+}
+
+async function showBubble(id) {
+  selected = id;
+  document.querySelectorAll("g.item").forEach(g =>
+    g.classList.toggle("selected", g.dataset.item === id));
+  if (!multi.has(id)) { multi.clear(); multi.add(id); }
+  paintSelection();
+  const card = await (await fetch("/api/bubble/" + encodeURIComponent(id))).json();
+  if (card.error) return;
+  $("stSel").textContent = card.tag || card.id;
+  $("delBtn").disabled = false;
+  $("inspHint").textContent = "";
+  const options = (list, chosen) => list.map(t =>
+    `<option value="${t.id}"${t.id === chosen ? " selected" : ""}>${esc(t.label)}</option>`).join("");
+  const pick = (name, chosen) =>
+    `<select data-link="${name}"><option value="">—</option>` +
+    (name === "attached_to"
+      ? `<optgroup label="设备、阀门、管件">${options(card.targets, chosen)}</optgroup>` +
+        `<optgroup label="管线">${options(card.pipe_targets || [], chosen)}</optgroup>`
+      : options(card.targets, chosen)) + "</select>";
+  $("insp").innerHTML = `
+    <div class="tag">${card.tag}</div>
+    <div class="cls">${card.interlock ? "联锁（ProcessSafetyFunction）" : "仪表 " + card.function} · ${card.panel ? "控制室" : "现场"}</div>
+    <h2>仪表</h2>
+    ${labelledTable(card.fields.map(f => [f.key, f.value, f.label]))}
+    <label class="row"><input type="checkbox" id="bPanel"
+      ${card.panel ? "checked" : ""}> 控制室（泡上加一横）</label>
+    <h2>接线</h2>
+    <table>
+      <tr><th title="ProcessSignalGeneratingFunction">测点</th>
+          <td>${pick("attached_to", card.attached_to)}</td></tr>
+      <tr id="bNozzleRow"><th title="SensingLocation">测点管嘴</th>
+          <td><select data-link="attached_port" id="bNozzle"></select></td></tr>
+      <tr><th title="ActuatingFunction">驱动</th>
+          <td>${pick("signal_to", card.signal_to)}</td></tr>
+    </table>
+    <h2 title="SignalLineFunction：仪表、联锁、电气动作、信号跨页符之间的信号">信号</h2>
+    ${[...card.links_in.map(l => ["来自", l]), ...card.links_out.map(l => ["送到", l])].map(([way, l]) =>
+      `<div class="row">${way} ${esc(l.label)} <button class="minor" data-unlink="${esc(l.id)}" title="删掉这根信号线">✕</button></div>`
+    ).join("") || `<p class="hint">从这个仪表泡拖到别的仪表、联锁、电气动作或信号跨页符上松手，就连一根信号线。</p>`}
+    ${card.interlock ? `<button id="addTrip" title="停泵、停风机之类：DEXPI 的 ActuatingElectricalFunction">加电气动作…</button>` : ""}
+    <button id="saveBubble">保存到图和 DEXPI</button>
+    <button id="delHere" style="color:#a32020">删除这个仪表（Delete 键）</button>
+    ${Object.keys(card.attrs).length
+      ? "<h2>原文件带来的其它属性（只读）</h2>" + table(Object.entries(card.attrs))
+      : ""}`;
+  $("delHere").onclick = removeSelected;
+  document.querySelectorAll("#insp [data-unlink]").forEach(b => b.onclick = async () => {
+    const res = await fetch("/api/delete/" + encodeURIComponent(b.dataset.unlink), {method: "POST"});
+    if (await pushHistory(res)) refresh();
+  });
+  if ($("addTrip")) $("addTrip").onclick = async () => {
+    const text = prompt("电气动作（停什么）", "停泵 ");
+    if (!text || !text.trim()) return;
+    const me = (doc.bubbles || []).find(b => b.id === id);
+    const out = await (await fetch("/api/trip", {method: "POST", ...J, body: JSON.stringify({
+      text, x: me.x + 30, y: me.y, from: id})})).json();
+    if (out.error) { alert(out.error); return; }
+    refresh();
+  };
+  // DEXPI 2.0.1 points a measurement at a nozzle, never at the equipment;
+  // left empty, the export puts a Mount on the equipment instead.
+  const nozzleChoices = () => {
+    const on = document.querySelector('#insp select[data-link="attached_to"]').value;
+    const names = card.nozzles[on] || [];
+    $("bNozzleRow").style.display = names.length ? "" : "none";
+    $("bNozzle").innerHTML = `<option value="">不指定，记在设备上</option>` +
+      names.map(n => `<option value="${n}"${n === card.attached_port && on === card.attached_to
+        ? " selected" : ""}>${esc(((card.nozzle_labels || {})[on] || {})[n] || n)}</option>`).join("");
+  };
+  document.querySelector('#insp select[data-link="attached_to"]').onchange = nozzleChoices;
+  nozzleChoices();
+  // On a big sheet the 测点 list runs to 400 entries: a box above it narrows
+  // the list to what matches (tag or line number), keeping what is chosen.
+  document.querySelectorAll('#insp select[data-link="attached_to"], #insp select[data-link="signal_to"]').forEach(sel => {
+    if (sel.options.length < 30) return;
+    const box = document.createElement("input");
+    box.placeholder = "搜索位号、线号"; box.className = "linkFilter";
+    sel.before(box);
+    box.oninput = () => {
+      const q = box.value.trim().toLowerCase();
+      let first = null;
+      for (const o of sel.options) {
+        const show = !q || !o.value || o.selected || o.text.toLowerCase().includes(q);
+        o.hidden = !show;
+        if (show && o.value && !o.selected && !first) first = o;
+      }
+      sel.querySelectorAll("optgroup").forEach(g =>
+        g.hidden = ![...g.querySelectorAll("option")].some(o => !o.hidden));
+      box.title = q ? `${[...sel.options].filter(o => o.value && !o.hidden).length} 项` : "";
+    };
+  });
+  $("saveBubble").onclick = async () => {
+    const body = {location: $("bPanel").checked ? "CentralLocation" : "Field"};
+    document.querySelectorAll("#insp input[data-attr]").forEach(el => {
+      body[el.dataset.attr] = el.value;
+    });
+    document.querySelectorAll("#insp select[data-link]").forEach(el => {
+      body[el.dataset.link] = el.value;
+    });
+    const out = await (await fetch("/api/bubble/" + encodeURIComponent(id),
+      {method: "POST", ...J, body: JSON.stringify(body)})).json();
+    if (out.error) { alert(out.error); return; }
+    selected = body.tag || id;    // the tag is the id for a hand-placed one
+    refresh();
+  };
+}
+
+async function showItem(id) {
+  selected = id;
+  document.querySelectorAll("g.item").forEach(g =>
+    g.classList.toggle("selected", g.dataset.item === id));
+  if (!multi.has(id)) { multi.clear(); multi.add(id); }
+  paintSelection();
+  const card = await (await fetch("/api/item/" + encodeURIComponent(id))).json();
+  if (card.error) return;
+  $("stSel").textContent = card.tag || card.id;
+  $("delBtn").disabled = false;
+  const attrs = Object.entries(card.attrs || {});
+  const ports = (card.ports || []).map(p =>
+    [p.name, [p.side, p.sub_tag, p.chamber].filter(Boolean).join(" · ") || "—"]);
+  // Equipment: its nozzles can be added, numbered, typed and taken off here.
+  const SIDES = {north: "上", south: "下", east: "右", west: "左"};
+  const KINDS = {Nozzle: "管嘴", ProcessNozzle: "工艺管嘴", InstrumentNozzle: "仪表管嘴", AccessNozzle: "人孔"};
+  const FLOWS = {"": "—", in: "进", out: "出"};
+  const nozzleTable = `<table class="nozzles"><tr><th>管口号</th><th>类型</th><th title="流体从这个管嘴进设备还是出设备；名字看不出方向的管嘴（自己加的）填上，体检才能顺着管线查装反的阀">流向</th><th>朝向</th><th>接着</th><th></th></tr>${
+    (card.ports || []).map(p => `<tr data-nozzle="${esc(p.name)}">
+      <td><input data-nz="sub_tag" value="${esc(p.sub_tag || "")}" placeholder="${esc(p.name)}" style="width:52px"></td>
+      <td><select data-nz="nozzle_class">${Object.entries(KINDS).map(([k, l]) =>
+        `<option value="${k}"${k === p.nozzle_class ? " selected" : ""}>${l}</option>`).join("")}</select></td>
+      <td><select data-nz="flow">${Object.entries(FLOWS).map(([k, l]) =>
+        `<option value="${k}"${k === (p.flow || "") ? " selected" : ""}>${l}</option>`).join("")}</select></td>
+      <td>${SIDES[p.side] || p.side}${p.chamber ? " · " + esc(p.chamber) : ""}</td>
+      <td>${esc(p.use || "—")}</td>
+      <td>${p.use ? "" : `<button data-nz-del title="删掉这个管嘴">删</button>`}</td></tr>`).join("")}</table>
+    <button id="addNozzle" title="再点设备外形的边，在那里加一个管嘴（默认仪表管嘴）">加管嘴（点设备边上）</button>`;
+  const pipes = (card.pipes || []).map(p =>
+    [p.line_number || p.id,
+     [fluidLabel(p.fluid_code), p.dn && ("DN" + p.dn), p.from + " → " + p.to]
+       .filter(Boolean).join(" · ")]);
+  const loops = (card.loops || []).map(l => [l.tag, l.function]);
+  const canEdit = card.kind !== "instrument";
+  $("inspHint").textContent = "";
+  $("insp").innerHTML = `
+    <div class="tag">${card.tag || card.id}</div>
+    <div class="cls">${card.dexpi_class} · ${card.kind}</div>
+    ${canEdit ? `<label>位号 <input id="inspTag" value="${card.tag || ""}"></label>` : ""}
+    <h2>工程属性</h2>
+    ${table(attrs, canEdit)}
+    ${card.actuator ? `<h2>执行机构</h2><p class="hint">调节阀：执行机构 ${esc(card.actuator.tag || card.actuator.id)}</p>
+      <button id="dropActuator">去掉执行机构</button>` : ""}
+    ${card.can_actuate ? `<h2>执行机构</h2>
+      <button id="addActuator" title="阀加上执行机构就是调节阀，仪表回路才能驱动它">加执行机构（改成调节阀）</button>` : ""}
+    ${canEdit ? `<button id="saveAttrs">保存到图和 DEXPI</button>` : ""}
+    <button id="delHere" style="color:#a32020">删除这个对象（Delete 键）</button>
+    <h2>管嘴</h2>
+    ${card.kind === "equipment" ? nozzleTable : table(ports)}
+    <h2>连接的管段</h2>
+    ${table(pipes)}
+    ${loops.length ? "<h2>仪表回路</h2>" + table(loops) : ""}`;
+  const del = $("delHere");
+  if (del) del.onclick = removeSelected;
+  const nozzleCall = async body => {
+    const out = await sendMany("/api/nozzle", {item: id, ...body});
+    if (out) { await refresh(); showItem(id); }
+  };
+  document.querySelectorAll("#insp tr[data-nozzle]").forEach(tr => {
+    const name = tr.dataset.nozzle;
+    tr.querySelectorAll("[data-nz]").forEach(el => {
+      el.onchange = () => nozzleCall({action: "update", name, [el.dataset.nz]: el.value});
+    });
+    const off = tr.querySelector("[data-nz-del]");
+    if (off) off.onclick = () => nozzleCall({action: "remove", name});
+  });
+  if ($("addNozzle")) $("addNozzle").onclick = () => {
+    endPending();
+    pendingNozzle = id;
+    $("canvas").classList.add("placing");
+    $("stPend").textContent = "加管嘴：点设备外形的边";
+  };
+  if ($("addActuator")) $("addActuator").onclick = async () => {
+    const res = await fetch("/api/actuate", {method: "POST", ...J, body: JSON.stringify({valve: id})});
+    if (await pushHistory(res)) { await refresh(); showItem(id); }
+  };
+  if ($("dropActuator")) $("dropActuator").onclick = async () => {
+    const res = await fetch("/api/delete/" + encodeURIComponent(card.actuator.id), {method: "POST"});
+    if (await pushHistory(res)) { await refresh(); showItem(id); }
+  };
+  const save = $("saveAttrs");
+  if (save) save.onclick = async () => {
+    const next = {};
+    document.querySelectorAll("#insp input[data-attr]").forEach(el => {
+      next[el.dataset.attr] = el.value;
+    });
+    const tag = ($("inspTag") || {}).value;
+    const out = await (await fetch("/api/item/" + encodeURIComponent(id), {
+      method: "POST", ...J, body: JSON.stringify({tag, attrs: next})
+    })).json();
+    if (out.error) { alert(out.error); return; }
+    refresh();
+  };
+}
+
+/* ---------- edit: delete / undo / redo ---------- */
+
+async function pushHistory(res) {
+  const data = await res.json();
+  if (!res.ok) { $("histHint").textContent = data.error || ""; return null; }
+  if (data.history) drawHistory(data.history);
+  return data;
+}
+
+function drawHistory(h) {
+  $("undoBtn").disabled = !h.can_undo;
+  $("redoBtn").disabled = !h.can_redo;
+  $("undoBtn").title = h.undo.length ? "撤销：" + h.undo[0] : "";
+  $("redoBtn").title = h.redo.length ? "重做：" + h.redo[0] : "";
+  $("histHint").textContent = h.can_undo ? `可撤销 ${h.undo.length}` : "";
+}
+
+async function flipSelected() {
+  // On a placed object, because that is when you notice it faces the wrong
+  // way. Goes through pushHistory so 翻转 is undoable like everything else.
+  if (!selected) return;
+  const res = await fetch("/api/mirror", {method: "POST", ...J,
+                          body: JSON.stringify({item: selected})});
+  if (await pushHistory(res)) await refresh();
+}
+
+async function reverseSelected() {
+  // A check valve shut against its own flow: turn it round in place.
+  if (!selected) return;
+  const res = await fetch("/api/reverse", {method: "POST", ...J,
+                          body: JSON.stringify({id: selected})});
+  if (!res.ok) { alert((await res.json()).error); return; }
+  if (await pushHistory(res)) await refresh();
+}
+
+async function numberValves() {
+  if (!confirm("按所在管线给没位号的阀编号（如 V-P6023-01），每个都标成“自动编号，待现场确认”。编好后可以撤销，也可以逐个改。继续吗？")) return;
+  const res = await fetch("/api/number_valves", {method: "POST", ...J, body: "{}"});
+  const data = await res.json();
+  if (!res.ok) { alert(data.error); return; }
+  await refresh();
+  $("inspHint").textContent = `编了 ${data.numbered.length} 个位号` +
+    (data.skipped.length ? `，${data.skipped.length} 个不在有线号的管线上，没编` : "");
+}
+
+async function alignFlow() {
+  const res = await fetch("/api/align_flow", {method: "POST", ...J, body: "{}"});
+  const data = await res.json();
+  if (!res.ok) { alert(data.error); return; }
+  if (data.history) drawHistory(data.history);
+  await refresh();
+  $("inspHint").textContent = `理顺了 ${data.turned.length} 段管线`;
+}
+
+async function pullIn() {
+  const res = await fetch("/api/pull_in", {method: "POST", ...J, body: "{}"});
+  const data = await res.json();
+  if (!res.ok) { alert(data.error); return; }
+  if (data.history) drawHistory(data.history);
+  multi.clear(); data.moved.forEach(i => multi.add(i));
+  selected = data.moved.length === 1 ? data.moved[0] : null;
+  await refresh();
+  $("inspHint").textContent = `挪回图框 ${data.moved.length} 个，已选中，放到该放的地方`;
+}
+
+async function rotateSelected(by = 90) {
+  if (!selected) return;
+  const res = await fetch("/api/rotate", {method: "POST", ...J,
+                          body: JSON.stringify({item: selected, by})});
+  if (!res.ok) { alert((await res.json()).error); return; }
+  if (await pushHistory(res)) await refresh();
+}
+
+async function removeSelected() {
+  if (!selected) return;
+  const res = await fetch("/api/delete/" + encodeURIComponent(selected),
+                          {method: "POST"});
+  const data = await pushHistory(res);
+  if (!data) return;
+  const gone = Object.entries(data.removed)
+    .filter(([, v]) => v.length)
+    .map(([k, v]) => `${k} ${v.join("、")}`).join("；");
+  selected = null;
+  await refresh();
+  $("inspHint").innerHTML = `已删除。<span class="gone">连带：${gone}</span>`;
+}
+
+async function undo() { if (await pushHistory(await fetch("/api/undo", {method: "POST"}))) { selected = null; refresh(); } }
+async function redo() { if (await pushHistory(await fetch("/api/redo", {method: "POST"}))) { selected = null; refresh(); } }
+
+/* ---------- health check ---------- */
+
+const GRADE = {"可用": "pass", "可用（有保留）": "warn", "不可用": "fail"};
+
+function drawCheck(c) {
+  const grade = GRADE[c.verdict] || "warn";
+  const why = c.blocked.length ? c.blocked.join("、") + " 不过关"
+            : c.caveats.length ? c.caveats.join("、") + " 有欠缺" : "三项都过";
+  let html = `<div class="verdict ${grade}">这张图${c.verdict}
+    <small>${c.question}　·　${why}</small></div>`;
+  for (const d of c.dimensions) {
+    const g = d.ok ? "pass" : (d.blocks ? "fail" : "warn");
+    html += `<div class="dim"><span class="mk ${g}">${d.mark}</span>
+      <b>${Math.round(d.score * 100)}%</b>
+      <span>${d.name}　<span class="s">${d.summary}</span></span></div>`;
+  }
+  if (c.numberable)
+    html += `<p><button id="numberValves" title="按所在管线给没位号的手阀、八字盲板、止回阀、安全阀编号（V-线号-序号），标成“自动编号，待现场确认”">给没位号的阀编号</button> <span class="hint">${c.numberable} 个</span></p>`;
+  if ((doc.issues || []).some(i => i.kind === "pipes_against_flow"))
+    html += `<p><button id="alignFlow" title="按管线两头的设备和跨页符推出流向，把画反的管段调过来；管件不动">理顺流向</button></p>`;
+  if ((doc.issues || []).some(i => i.kind === "off_sheet"))
+    html += `<p><button id="pullIn" title="把在图纸外面、看不见的对象挪到图框里最近的地方，并选中它们">挪回图框</button></p>`;
+  if (c.actions.length) {
+    html += `<h2>要补的 · ${c.actions.length + c.extra_actions}</h2>`;
+    for (const a of c.actions) {
+      const zone = a.zone ? `<span class="zn">${a.zone}</span>` : "";
+      const sev = {blocking: "拦路", major: "重要", minor: "次要"}[a.severity];
+      html += `<button class="todo" data-ref="${a.ref || ""}">
+        <span class="sev ${a.severity}">${sev}</span>${zone}${a.detail}</button>`;
+    }
+    if (c.extra_actions)
+      html += `<p><span class="hint">…… 另有 ${c.extra_actions} 处</span> <button id="checkMore">展开全部</button></p>`;
+  }
+  $("checkBody").innerHTML = html;
+  if ($("alignFlow")) $("alignFlow").onclick = alignFlow;
+  if ($("pullIn")) $("pullIn").onclick = pullIn;
+  if ($("numberValves")) $("numberValves").onclick = numberValves;
+  if ($("checkMore")) $("checkMore").onclick = () => { checkAll = true; refreshCheck(); };
+
+  const dot = $("checkDot");
+  dot.style.background = {pass: "#1d7a34", warn: "#d49a2a", fail: "#c02626"}[grade];
+
+  // A finding you can click is a finding someone will fix: jump to it.
+  document.querySelectorAll(".todo").forEach(b => {
+    const ref = b.dataset.ref;
+    if (!ref) return;
+    b.onclick = () => focusItem(ref);
+  });
+}
+
+/* 滚到图上的对象并选中它。体检条目、别的模块的跳转都走这里。 */
+function focusItem(ref) {
+  const g = document.querySelector(`g.item[data-item="${CSS.escape(ref)}"]`);
+  if (!g) {
+    // 体检条目也可能指一条管线（比如画不出小半圆的交叉）
+    const line = document.querySelector(`g.pipeline[data-pipe="${CSS.escape(ref)}"]`);
+    if (!line) return false;
+    line.scrollIntoView({block: "center", inline: "center", behavior: "smooth"});
+    showPipe(ref);
+    switchPane("paneProps");
+    return true;
+  }
+  g.scrollIntoView({block: "center", inline: "center", behavior: "smooth"});
+  ((doc.bubbles || []).some(b => b.id === ref) ? showBubble : showItem)(ref);
+  switchPane("paneProps");
+  return true;
+}
+
+/* 别的模块要我定位到某个对象：先按对象 id 找，再按位号找。图还在载入就等一等。 */
+window.addEventListener("message", ev => {
+  if (ev.origin !== location.origin || ev.data?.type !== "focus") return;
+  const {id, tag} = ev.data;
+  let tries = 0;
+  const attempt = () => {
+    const all = [...(doc.items || []), ...(doc.bubbles || [])];
+    const hit = all.find(i => i.id === id) || all.find(i => tag && i.tag === tag);
+    if (hit && focusItem(hit.id)) return;
+    // 图已经载好了还找不到：多半两边不是同一张图，直说，别让人以为按钮坏了
+    if ((doc.items || []).length && tries > 2) {
+      alert(`这张图上找不到「${tag || id}」。隔离模块里的图和这里的图可能不是同一张。`);
+      return;
+    }
+    if (++tries < 25) setTimeout(attempt, 200);          // 图还在载入：最多等 5 秒
+  };
+  attempt();
+});
+
+// Opened once, the whole list stays open until the profile changes.
+let checkAll = false;
+
+async function refreshCheck() {
+  try {
+    const prof = ($("profileSel") || {}).value || "dexpi";
+    drawCheck(await (await fetch("/api/check?profile=" + prof + (checkAll ? "&all=1" : ""))).json());
+  } catch (e) {
+    $("checkBody").innerHTML = `<p class="hint">体检失败：${e}</p>`;
+  }
+}
+
+function switchPane(id) {
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === id));
+  document.querySelectorAll(".tabs button").forEach(b =>
+    b.classList.toggle("on", b.dataset.pane === id));
+}
+
+/* ---------- canvas ---------- */
+
+function applyView() {
+  const svg = document.querySelector("#canvas svg");
+  if (svg) svg.setAttribute("data-view", view);
+  document.querySelectorAll("#ribbon button[data-view]").forEach(b =>
+    b.classList.toggle("on", b.dataset.view === view));
+}
+
+function modelPoint(ev) {
+  const svg = document.querySelector("#canvas svg");
+  if (!svg) return null;
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return {x: p.x, y: svg.viewBox.baseVal.height - p.y};
+}
+
+/* A drawing set's own fluid table, when it came with one. */
+function fluidLabel(code) {
+  let names = {};
+  try { names = JSON.parse((doc.doc_attrs || {}).FluidNames || "{}"); } catch (e) { /* none */ }
+  return names[code] ? `${code} ${names[code]}` : code;
+}
+
+/* ---------- zoom ---------- */
+
+// Pixels per millimetre. An A1 sheet is 841 mm wide; at fit-to-window that
+// is about 1.3 px/mm, which is fine for seeing the whole drawing and no use
+// at all for reading a tag or grabbing a valve — which is what the editor is
+// for. null means "fit", recomputed whenever the panel is resized.
+let ppmm = null;
+const ZOOM_MIN = 0.4, ZOOM_MAX = 16;
+
+function sheetSvg() { return document.querySelector("#canvas svg"); }
+
+function fitScale() {
+  const svg = sheetSvg();
+  if (!svg) return 1;
+  const box = svg.viewBox.baseVal;
+  // 32 = the canvas padding on both sides.
+  return Math.max(0.1, ($("canvas").clientWidth - 32) / (box.width || 1));
+}
+
+function applyZoom() {
+  const svg = sheetSvg();
+  if (!svg) return;
+  const scale = ppmm === null ? fitScale() : ppmm;
+  svg.style.width = (svg.viewBox.baseVal.width * scale).toFixed(1) + "px";
+  $("stZoom").textContent = Math.round(scale / fitScale() * 100) + "%";
+}
+
+function setZoom(next, anchor) {
+  const before = ppmm === null ? fitScale() : ppmm;
+  ppmm = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+  const canvas = $("canvas");
+  // Keep whatever was under the pointer under the pointer. Without this,
+  // zooming in on a valve walks it off the screen and you chase it with the
+  // scrollbars.
+  const px = anchor ? anchor.x : canvas.clientWidth / 2;
+  const py = anchor ? anchor.y : canvas.clientHeight / 2;
+  const fx = (canvas.scrollLeft + px) / before;
+  const fy = (canvas.scrollTop + py) / before;
+  applyZoom();
+  canvas.scrollLeft = fx * ppmm - px;
+  canvas.scrollTop = fy * ppmm - py;
+}
+
+$("canvas").addEventListener("wheel", ev => {
+  if (!ev.ctrlKey && !ev.metaKey) return;      // plain wheel still scrolls
+  ev.preventDefault();
+  const rect = $("canvas").getBoundingClientRect();
+  const now = ppmm === null ? fitScale() : ppmm;
+  setZoom(now * (ev.deltaY < 0 ? 1.15 : 1 / 1.15),
+          {x: ev.clientX - rect.left, y: ev.clientY - rect.top});
+}, {passive: false});
+
+$("zoomIn").onclick = () => setZoom((ppmm === null ? fitScale() : ppmm) * 1.25);
+$("zoomOut").onclick = () => setZoom((ppmm === null ? fitScale() : ppmm) / 1.25);
+$("zoomFit").onclick = () => { ppmm = null; applyZoom(); };
+// 1:1 means one screen pixel per millimetre of sheet, not one CSS pixel per
+// device pixel — the drawing is in millimetres and so is everything else.
+$("zoom1").onclick = () => setZoom(1);
+window.addEventListener("resize", () => { if (ppmm === null) applyZoom(); });
+
+/* ---------- dragging ---------- */
+
+const GRID = 2.5;
+const snap = v => Math.round(v / GRID) * GRID;
+// Below this a press is a click, not a drag. Without it every selection
+// would nudge the object a fraction of a millimetre.
+const DRAG_START = 1.5;
+let drag = null;
+// The mouseup that ends a drag also fires a click on the same element, and
+// that click would open the property sheet for something the user was only
+// moving. Cleared on the next tick, after the click has gone by.
+let justDragged = false;
+// The last drawing the server sent. Kept so a drag can read the object's
+// current position without a second round trip, which would also race with
+// whatever else is in flight.
+let doc = {items: [], pipes: []};
+
+function beginItemDrag(g, ev) {
+  const p = modelPoint(ev);
+  if (!p) return;
+  drag = {kind: "item", id: g.dataset.item, g, from: p, moved: false};
+  ev.preventDefault();
+}
+
+function beginPipeDrag(g, ev) {
+  const p = modelPoint(ev);
+  if (!p) return;
+  const pts = g.dataset.route.trim().split(/\s+/)
+                .map(s => s.split(",").map(Number));
+  // Which run was grabbed: the nearest segment, measured properly rather
+  // than by endpoint, so grabbing the middle of a long run works.
+  let best = -1, bestD = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    const horizontal = Math.abs(ay - by) < 1e-6;
+    const along = horizontal ? p.x : p.y;
+    const lo = Math.min(horizontal ? ax : ay, horizontal ? bx : by);
+    const hi = Math.max(horizontal ? ax : ay, horizontal ? bx : by);
+    if (along < lo - 2 || along > hi + 2) continue;
+    const d = Math.abs(horizontal ? p.y - ay : p.x - ax);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  if (best < 0) return;
+  drag = {kind: "pipe", id: g.dataset.pipe, g, pts, seg: best,
+          from: p, moved: false, start: svgPoint(ev.clientX, ev.clientY),
+          orig: [...g.querySelectorAll("polyline")].map(pl => pl.getAttribute("points"))};
+  ev.preventDefault();
+}
+
+/* Move one run sideways and carry its two neighbours with it, which is what
+   makes the result still orthogonal. The ends stay put: they are nozzles. */
+function nudgeRun(pts, seg, dx, dy) {
+  const out = pts.map(q => q.slice());
+  const [ax, ay] = pts[seg], [bx, by] = pts[seg + 1];
+  const horizontal = Math.abs(ay - by) < 1e-6;
+  const k = horizontal ? 1 : 0;
+  const shift = snap((horizontal ? ay + dy : ax + dx));
+  out[seg][k] = shift;
+  out[seg + 1][k] = shift;
+  // The run before and after has to reach the new position, and if there is
+  // no run there yet — the grabbed one touches an end — insert one.
+  if (seg === 0) out.unshift(pts[0].slice());
+  if (seg + 1 === pts.length - 1) out.push(pts[pts.length - 1].slice());
+  return out;
+}
+
+/* ---------- instrument wiring: one stroke ----------
+   Pipe, nozzle or component -> balloon: what it measures. Balloon -> valve:
+   what it drives. Let go anywhere else and a drag is the move it always was. */
+let band = null;
+
+function svgPoint(clientX, clientY) {
+  const svg = document.querySelector("#canvas svg");
+  const pt = svg.createSVGPoint();
+  pt.x = clientX; pt.y = clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function showBand(from, ev) {
+  const svg = document.querySelector("#canvas svg");
+  if (!band) {
+    band = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    band.setAttribute("class", "wire-band");
+    band.setAttribute("stroke", "#2563eb"); band.setAttribute("stroke-width", "0.5");
+    band.setAttribute("stroke-dasharray", "2 1"); band.setAttribute("pointer-events", "none");
+    svg.appendChild(band);
+  }
+  const to = svgPoint(ev.clientX, ev.clientY);
+  band.setAttribute("x1", from.x); band.setAttribute("y1", from.y);
+  band.setAttribute("x2", to.x); band.setAttribute("y2", to.y);
+}
+
+function hideBand() { if (band) band.remove(); band = null; }
+
+/* What is under the pointer, ignoring what is being dragged. */
+function hitAt(clientX, clientY, skip) {
+  for (const el of document.elementsFromPoint(clientX, clientY)) {
+    if (el === band || (skip && skip.contains(el))) continue;
+    if (el.matches && el.matches("circle.port"))
+      return {kind: "port", item: el.dataset.item, port: el.dataset.port};
+    const g = el.closest && el.closest("g.item");
+    if (g) return {kind: g.dataset.role === "instrument" ? "bubble" : "item", id: g.dataset.item};
+    const line = el.closest && el.closest("g.pipeline");
+    if (line) return {kind: "pipe", id: line.dataset.pipe};
+  }
+  return null;
+}
+
+/* From a balloon, what a target means: a valve or an actuator is driven,
+   anything else is measured. */
+function wireFor(bubbleId, hit, at) {
+  if (!hit) return null;
+  // A signal between functions: to another balloon or interlock, a trip, a signal connector.
+  if (hit.kind === "bubble") return hit.id === bubbleId ? null : {bubble: bubbleId, kind: "link", target: hit.id};
+  if ((doc.trips || []).some(t => t.id === hit.id)) return {bubble: bubbleId, kind: "link", target: hit.id};
+  const conn = (doc.items || []).find(i => i.id === hit.id && /SignalOffPageConnector$/.test(i.dexpi_class));
+  if (conn) return {bubble: bubbleId, kind: "link", target: conn.id};
+  if (hit.kind === "pipe") return {bubble: bubbleId, kind: "measure", pipe: hit.id, x: at.x, y: at.y};
+  if (hit.kind === "port") return {bubble: bubbleId, kind: "measure", item: hit.item, port: hit.port};
+  const it = (doc.items || []).find(i => i.id === hit.id);
+  if (!it) return null;
+  const entry = (catalog || []).find(c => c.key === it.dexpi_class) || {};
+  const driven = it.kind === "actuator" || entry.group === "OperatedValve";
+  return {bubble: bubbleId, kind: driven ? "signal" : "measure", item: it.id};
+}
+
+async function sendWire(body) {
+  const res = await fetch("/api/wire", {method: "POST", ...J, body: JSON.stringify(body)});
+  const out = await res.json();
+  if (out.error) alert(out.error);
+  selected = body.bubble;
+  refresh();
+}
+
+function centreOf(el) {
+  const r = el.getBoundingClientRect();
+  return svgPoint(r.x + r.width / 2, r.y + r.height / 2);
+}
+
+document.addEventListener("mousemove", ev => {
+  if (!drag) return;
+  const p = modelPoint(ev);
+  if (!p) return;
+  const dx = p.x - drag.from.x, dy = p.y - drag.from.y;
+  if (!drag.moved && Math.hypot(dx, dy) < DRAG_START) return;
+  drag.moved = true;
+  if (drag.kind === "port") {                       // nozzle -> balloon
+    showBand(drag.start, ev);
+    return;
+  }
+  const bubbleDrag = drag.kind === "item" && (doc.bubbles || []).some(b => b.id === drag.id);
+  const hit = hitAt(ev.clientX, ev.clientY, drag.g);
+  if (bubbleDrag && wireFor(drag.id, hit, p)) {     // balloon -> target: a wire, not a move
+    drag.g.setAttribute("transform", "");
+    showBand(centreOf(drag.g), ev);
+    return;
+  }
+  if (drag.kind === "pipe" && hit && hit.kind === "bubble") {   // pipe -> balloon
+    drag.g.querySelectorAll("polyline").forEach((pl, i) => pl.setAttribute("points", drag.orig[i]));
+    drag.next = null;
+    showBand(drag.start, ev);
+    return;
+  }
+  hideBand();
+  if (drag.kind === "item") {
+    drag.g.classList.add("dragging");
+    // A valve not yet piped, carried over a line, would go into it: show which.
+    const carried = (doc.items || []).find(i => i.id === drag.id);
+    if (carried && insertable(carried.dexpi_class)
+        && !(doc.pipes || []).some(q => carried.id === q.from_item || carried.id === q.to_item))
+      aimAt(ev.clientX, ev.clientY, drag.g);
+    // SVG's Y runs down, so the model's dy is negative on screen.
+    drag.g.setAttribute("transform",
+      `translate(${snap(dx)},${-snap(dy)})`);
+  } else {
+    drag.next = nudgeRun(drag.pts, drag.seg, dx, dy);
+    const h = document.querySelector("#canvas svg").viewBox.baseVal.height;
+    drag.g.querySelectorAll("polyline").forEach(pl => {
+      pl.setAttribute("points",
+        drag.next.map(([x, y]) => `${x.toFixed(2)},${(h - y).toFixed(2)}`)
+                 .join(" "));
+    });
+  }
+});
+
+document.addEventListener("mouseup", async ev => {
+  const d = drag;
+  drag = null;
+  hideBand();
+  if (!d || !d.moved) return;
+  justDragged = true;
+  setTimeout(() => { justDragged = false; }, 0);
+  const hit = hitAt(ev.clientX, ev.clientY, d.g);
+  if (d.kind === "port") {
+    if (hit && hit.kind === "bubble")
+      return sendWire({bubble: hit.id, kind: "measure", item: d.item, port: d.port});
+    return;
+  }
+  if (d.kind === "pipe" && hit && hit.kind === "bubble")
+    return sendWire({bubble: hit.id, kind: "measure", pipe: d.id, x: d.from.x, y: d.from.y});
+  if (d.kind === "item") {
+    const bub = (doc.bubbles || []).find(b => b.id === d.id);
+    if (bub) {
+      const body = wireFor(bub.id, hit, modelPoint(ev));
+      if (body) return sendWire(body);
+      const t = /translate\(([-\d.]+),([-\d.]+)\)/.exec(d.g.getAttribute("transform") || "");
+      if (!t) return refresh();
+      const res = await fetch("/api/move", {method: "POST", ...J,
+        body: JSON.stringify({item: bub.id, x: bub.x + (+t[1]), y: bub.y - (+t[2])})});
+      if (await pushHistory(res)) await refresh(); else refresh();
+      return;
+    }
+    const t = d.g.getAttribute("transform") || "";
+    const m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(t);
+    const note = (doc.notes || []).find(n => n.id === d.id) || (doc.trips || []).find(t => t.id === d.id);
+    if (note) {
+      if (!m) return refresh();
+      const res = await fetch("/api/move", {method: "POST", ...J,
+        body: JSON.stringify({item: note.id, x: note.x + (+m[1]), y: note.y - (+m[2])})});
+      if (await pushHistory(res)) await refresh(); else refresh();
+      return;
+    }
+    const it = doc.items.find(i => i.id === d.id);
+    if (!m || !it) return refresh();
+    // A valve not yet piped, let go on a line, goes into that line.
+    const piped = (doc.pipes || []).some(p => it.id === p.from_item || it.id === p.to_item);
+    const hits = !piped && insertable(it.dexpi_class) ? pipesAt(ev.clientX, ev.clientY, d.g) : [];
+    clearAim(); $("stPend").textContent = "—";
+    const line = hits.length > 1 ? confirmLine(hits) : hits[0] || null;
+    if (hits.length > 1 && !line) return refresh();
+    if (line) {
+      const res = await fetch("/api/insert", {method: "POST", ...J, body: JSON.stringify({
+        pipe: line, item: it.id, x: it.x + (+m[1]), y: it.y - (+m[2])})});
+      if (await pushHistory(res)) await refresh(); else refresh();
+      return;
+    }
+    const res = await fetch("/api/move", {method: "POST", ...J,
+      body: JSON.stringify({item: d.id,
+                            x: it.x + (+m[1]), y: it.y - (+m[2])})});
+    if (await pushHistory(res)) await refresh();
+  } else {
+    if (!d.next) return refresh();
+    const res = await fetch("/api/route", {method: "POST", ...J,
+      body: JSON.stringify({pipe: d.id, points: d.next})});
+    if (await pushHistory(res)) await refresh();
+  }
+});
+
+async function autoRoute(pipeId) {
+  const res = await fetch("/api/route", {method: "POST", ...J,
+    body: JSON.stringify({pipe: pipeId, points: null})});
+  if (await pushHistory(res)) await refresh();
+}
+
+async function refresh() {
+  const d = doc = await (await fetch("/api/drawing")).json();
+  $("canvas").innerHTML = await (await fetch("/api/canvas.svg")).text();
+  applyZoom();
+  applyView();
+  if (typeof reviewDecorate === "function") reviewDecorate();
+  $("docNo").textContent = d.drawing_no || "—";
+  drawSheets();
+  $("docTitle").textContent = (d.title_block || {}).title || "";
+  $("stManual").textContent =
+    (d.pipes || []).filter(p => p.route_points).length;
+  $("stCounts").textContent =
+    `对象 ${(d.items || []).length}　管段 ${(d.pipes || []).length}　` +
+    `待办 ${(d.issues || []).length}`;
+  $("issues").innerHTML =
+    (d.issues || []).map(i => `<div class="issue">${i.detail}</div>`).join("")
+    || `<span class="hint">无</span>`;
+
+  document.querySelectorAll("g.item").forEach(g => {
+    g.addEventListener("click", ev => {
+      if (ev.target.classList.contains("port")) return;
+      ev.stopPropagation();
+      if (justDragged) return;       // the mouseup that ended a drag
+      const id = g.dataset.item;
+      if (ev.shiftKey) { pickOne(id, true); return; }
+      multi.clear(); multi.add(id);
+      (doc.bubbles || []).some(b => b.id === id) ? showBubble(id)
+        : (doc.notes || []).some(n => n.id === id) ? showNote(id)
+        : (doc.trips || []).some(t => t.id === id) ? showTrip(id) : showItem(id);
+    });
+  });
+  document.querySelectorAll("g.item").forEach(g => {
+    g.addEventListener("mousedown", ev => {
+      if (ev.button !== 0 || ev.target.classList.contains("port")) return;
+      if (pendingClass) return;      // placing, not moving
+      beginItemDrag(g, ev);
+    });
+  });
+  document.querySelectorAll("g.pipeline").forEach(g => {
+    g.addEventListener("mousedown", ev => {
+      if (ev.button !== 0 || pendingClass || pendingBranch) return;
+      beginPipeDrag(g, ev);
+    });
+    g.addEventListener("click", async ev => {
+      ev.stopPropagation();
+      if (justDragged) return;       // the mouseup that ended a drag
+      const p = modelPoint(ev);
+      // A valve dropped onto a line goes into it: the line splits around it.
+      if (pendingClass && insertable(pendingClass) && p) {
+        const line = confirmLine(pipesAt(ev.clientX, ev.clientY));
+        if (!line) return;
+        return dropSymbol(pendingClass, p, line);
+      }
+      if (pendingBranch && p) {
+        const out = await (await fetch("/api/branch", {method: "POST", ...J, body: JSON.stringify({
+          pipe: g.dataset.pipe, x: p.x, y: p.y})})).json();
+        endPending();
+        if (out.error) { alert(out.error); return; }
+        // The branch starts from the tee; which free side is decided by
+        // where it is going, on the next click.
+        fromPort = {item: out.placed, free: out.ports};
+        $("stPend").textContent = "引支管：再点支管要接到的接口";
+        await refresh();
+        return;
+      }
+      if (ev.shiftKey) { pickOne(g.dataset.pipe, true); return; }
+      multi.clear(); multi.add(g.dataset.pipe);
+      showPipe(g.dataset.pipe);
+    });
+    // A hand-placed route stays put until it is handed back, so there has
+    // to be a way to hand it back.
+    g.addEventListener("dblclick", ev => {
+      ev.stopPropagation();
+      if (g.classList.contains("manual")) autoRoute(g.dataset.pipe);
+    });
+  });
+  document.querySelectorAll("circle.port").forEach(el => {
+    el.addEventListener("mousedown", ev => {
+      if (ev.button !== 0 || pendingClass) return;
+      const p = modelPoint(ev);
+      if (!p) return;
+      drag = {kind: "port", item: el.dataset.item, port: el.dataset.port, g: el,
+              from: p, moved: false, start: centreOf(el)};
+      ev.stopPropagation();
+    });
+    el.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (justDragged) return;       // that was a wire being drawn
+      const item = el.dataset.item, port = el.dataset.port;
+      if (!fromPort) {
+        fromPort = {item, port};
+        el.setAttribute("fill", "#dc2626");
+        return;
+      }
+      if (fromPort.free && item === fromPort.item) {
+        // The new tee's own end: the branch has to go somewhere else.
+        $("stPend").textContent = "引支管：点支管要接到的另一个接口（不是这个三通自己的）";
+        return;
+      }
+      if (fromPort.free) {            // a new tee: its side facing the target
+        const to = el.getBoundingClientRect();
+        const gap = name => {
+          const c = document.querySelector(
+            `circle.port[data-item="${CSS.escape(fromPort.item)}"][data-port="${CSS.escape(name)}"]`);
+          if (!c) return Infinity;
+          const r = c.getBoundingClientRect();
+          return Math.hypot(r.x - to.x, r.y - to.y);
+        };
+        fromPort.port = fromPort.free.reduce((a, b) => gap(a) <= gap(b) ? a : b);
+      }
+      $("stPend").textContent = "—";
+      fetch("/api/connect", {method: "POST", ...J, body: JSON.stringify({
+        from_item: fromPort.item, from_port: fromPort.port,
+        to_item: item, to_port: port,
+        ...newLineValues()
+      })}).then(r => r.json()).then(out => {
+        fromPort = null;
+        if (out.error) { alert(out.error); refresh(); return; }
+        bumpLineNumber();
+        refresh();
+      });
+    });
+  });
+  $("delBtn").disabled = !selected;
+  // A pipe and an item are selected the same way and inspected differently,
+  // so ask the drawing which one this is rather than guessing from the id.
+  // A selection the drawing no longer has (another sheet, an undo) is dropped.
+  const present = new Set([...(doc.items || []), ...(doc.pipes || []), ...(doc.bubbles || []),
+                           ...(doc.notes || []), ...(doc.trips || [])].map(o => o.id));
+  if (selected && !present.has(selected)) selected = null;
+  if (!selected) { $("insp").innerHTML = ""; $("stSel").textContent = "—"; }   // nothing chosen: nothing shown
+  [...multi].forEach(id => { if (!present.has(id)) multi.delete(id); });
+  drawTable();
+  $("delBtn").disabled = !selected;
+  if (selected) {
+    if ((doc.pipes || []).some(p => p.id === selected)) showPipe(selected);
+    else if ((doc.bubbles || []).some(b => b.id === selected)) showBubble(selected);
+    else if ((doc.notes || []).some(n => n.id === selected)) showNote(selected);
+    else if ((doc.trips || []).some(t => t.id === selected)) showTrip(selected);
+    else showItem(selected);
+  }
+  refreshCheck();
+  fetch("/api/history").then(r => r.json()).then(drawHistory);
+}
+
+$("canvas").addEventListener("mousemove", ev => {
+  if (pendingClass && insertable(pendingClass)) aimAt(ev.clientX, ev.clientY);
+  const p = modelPoint(ev);
+  if (!p) return;
+  $("mx").textContent = p.x.toFixed(1);
+  $("my").textContent = p.y.toFixed(1);
+});
+
+/* Typing a tag fills in its letters, says what they mean (from the quick
+   reference in docs/) and picks the balloon: a controller, alarm or recorder
+   in the control room, the rest in the field. All of it can be changed. */
+$("niTag").addEventListener("input", async () => {
+  const tag = $("niTag").value;
+  const out = await (await fetch("/api/isa?tag=" + encodeURIComponent(tag))).json();
+  if (!out.code) { $("niMeaning").textContent = ""; return; }
+  $("niFirst").value = out.first; $("niMod").value = out.modifier; $("niSucc").value = out.succ;
+  $("niPanel").checked = out.panel;
+  $("niMeaning").textContent = out.letters.map(p => `${p.letter} ${p.meaning}`).join("；") +
+    `（${out.panel ? "控制室" : "现场"}；按仪表代号速查表）`;
+});
+
+$("niPlace").onclick = () => {
+  if (!($("niTag").value || "").trim()) {
+    $("niTag").focus();
+    return;
+  }
+  pendingBubble = !pendingBubble;
+  pendingClass = null;
+  document.querySelectorAll(".sym").forEach(o => o.classList.remove("on"));
+  $("canvas").classList.toggle("placing", pendingBubble);
+  $("stPend").textContent = pendingBubble ? $("niTag").value : "—";
+};
+
+// A nozzle goes where its equipment was clicked, on the nearest edge.
+$("canvas").addEventListener("click", async ev => {
+  if (!pendingNozzle) return;
+  ev.stopPropagation();
+  const item = pendingNozzle, p = modelPoint(ev);
+  pendingNozzle = null; endPending();
+  if (!p) return;
+  const out = await sendMany("/api/nozzle", {item, action: "add", x: p.x, y: p.y});
+  if (out) { selected = item; await refresh(); }
+}, true);
+
+/* A note: the ribbon's 注释, then a click where it starts (its first line's
+   left end). It goes down with a placeholder and its card opens to type in. */
+function startNote() {
+  const on = !pendingNote;
+  endPending();
+  pendingNote = on;
+  $("canvas").classList.toggle("placing", on);
+  $("stPend").textContent = on ? "注释：点图上要放的位置" : "—";
+}
+$("noteBtn").onclick = startNote;
+$("canvas").addEventListener("click", async ev => {
+  if (!pendingNote) return;
+  ev.stopPropagation();
+  const p = modelPoint(ev);
+  endPending();
+  if (!p) return;
+  const out = await (await fetch("/api/note", {method: "POST", ...J,
+    body: JSON.stringify({text: "注释", x: p.x, y: p.y})})).json();
+  if (out.error) { alert(out.error); return; }
+  multi.clear(); multi.add(out.placed);
+  selected = out.placed;
+  await refresh();
+  await showNote(out.placed);       // the card is ready before the words go in
+  const box = $("noteText");
+  if (box) { box.focus(); box.select(); }
+}, true);
+
+// A unit goes where the click is, even on top of a line or an object.
+$("canvas").addEventListener("click", ev => {
+  if (!pendingUnit) return;
+  ev.stopPropagation();
+  const p = modelPoint(ev);
+  if (p) dropUnit(p);
+}, true);
+
+$("canvas").addEventListener("click", async ev => {
+  if (pendingBubble) {
+    const p = modelPoint(ev);
+    if (!p) return;
+    const res = await fetch("/api/bubble", {method: "POST", ...J,
+      body: JSON.stringify({
+        tag: $("niTag").value.trim(), first: $("niFirst").value,
+        succ: $("niSucc").value, loop: $("niLoop").value,
+        modifier: $("niMod").value,
+        panel: $("niPanel").checked, x: p.x, y: p.y,
+        kind: $("niInterlock").checked ? "interlock" : "instrument"})});
+    const out = await res.json();
+    pendingBubble = false;
+    $("canvas").classList.remove("placing");
+    $("stPend").textContent = "—";
+    if (out.error) { alert(out.error); return; }
+    // Instrument numbers run in sequence too, so the next one is ready.
+    $("niTag").value = bumpTrailingNumber($("niTag").value);
+    // A sheet has a handful of interlocks among dozens of instruments: the
+    // box is for this one, not a mode (pilot sheet B: the next bubbles all
+    // came out as diamonds).
+    $("niInterlock").checked = false;
+    refresh();
+    return;
+  }
+  if (!pendingClass) return;
+  const p = modelPoint(ev);
+  if (!p) return;
+  dropSymbol(pendingClass, p, null);
+});
+
+/* Drag a symbol from the palette and let go: on a line it goes into the
+   line, anywhere else it is placed. */
+let dragKey = null;     // the palette symbol being dragged (dragover cannot read it)
+$("canvas").addEventListener("dragover", ev => {
+  if (!ev.dataTransfer.types.includes("text/x-openpnid-symbol")) return;
+  ev.preventDefault();
+  if (dragKey && insertable(dragKey)) aimAt(ev.clientX, ev.clientY);
+});
+$("canvas").addEventListener("drop", ev => {
+  const key = ev.dataTransfer.getData("text/x-openpnid-symbol");
+  const p = modelPoint(ev);
+  if (!key || !p) return;
+  ev.preventDefault();
+  const hits = insertable(key) ? pipesAt(ev.clientX, ev.clientY) : [];
+  clearAim();
+  if (hits.length > 1 && !confirmLine(hits)) return;
+  dropSymbol(key, p, hits[0] || null);
+});
+
+// A text box the page redrew while it was being typed in (the nozzle table,
+// the properties panel after a save) drops its focus to the page, and the
+// next Backspace or Ctrl+A went to the drawing: pilot sheet C lost the
+// whole sheet that way twice. Until the drawer clicks somewhere, keys are
+// still taken as typing.
+let typedAway = false, lastBox = null;
+const EDITABLE = /^(INPUT|TEXTAREA|SELECT)$/;
+document.addEventListener("focusout", ev => {
+  if (EDITABLE.test(ev.target.tagName) && !ev.relatedTarget) typedAway = true;
+});
+document.addEventListener("focusin", ev => {
+  typedAway = false;
+  lastBox = EDITABLE.test(ev.target.tagName) ? ev.target : null;
+});
+document.addEventListener("pointerdown", () => { typedAway = false; lastBox = null; }, true);
+
+document.addEventListener("keydown", ev => {
+  // Not every browser says when a focused box is taken out of the page:
+  // the box last typed in, gone, with nothing focused since, counts too.
+  const lostBox = lastBox && !lastBox.isConnected && document.activeElement === document.body;
+  const typing = typedAway || lostBox || /^(INPUT|TEXTAREA)$/.test((ev.target || {}).tagName || "");
+  if (!typing && (ev.key === "Delete" || ev.key === "Backspace") && (selected || multi.size)) {
+    ev.preventDefault(); deleteChosen(); return;
+  }
+  const mod = ev.metaKey || ev.ctrlKey;
+  if (mod && ev.key.toLowerCase() === "y") { ev.preventDefault(); redo(); return; }
+  if (!typing && mod && ev.key.toLowerCase() === "a") {
+    ev.preventDefault();
+    [...(doc.items || []), ...(doc.bubbles || []), ...(doc.notes || []), ...(doc.trips || [])]
+      .forEach(o => multi.add(o.id));
+    paintSelection(); return;
+  }
+  if (!typing && mod && ev.key.toLowerCase() === "c") { clipboard = chosenIds(); return; }
+  if (!typing && mod && ev.key.toLowerCase() === "v") { ev.preventDefault(); copyChosen(clipboard); return; }
+  if (!typing && mod && ev.key.toLowerCase() === "d") { ev.preventDefault(); copyChosen(chosenIds()); return; }
+  const arrow = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[ev.key];
+  if (!typing && arrow && (selected || multi.size)) {
+    ev.preventDefault();
+    const step = ev.shiftKey ? 10 : 2.5;      // the 2.5 mm grid, or four of it
+    nudgeChosen(arrow[0] * step, arrow[1] * step); return;
+  }
+  if (!typing && !mod && ev.key === "?") { ev.preventDefault(); showKeys(); return; }
+  if (!typing && !mod && ev.key.toLowerCase() === "t") { ev.preventDefault(); toggleTables(); return; }
+  if (!typing && !mod && (ev.key === "[" || ev.key === "]")) {
+    ev.preventDefault(); fold(ev.key === "[" ? "left" : "right"); return;
+  }
+  if (!typing && !ev.metaKey && !ev.ctrlKey && "+-=01".includes(ev.key)) {
+    ev.preventDefault();
+    const now = ppmm === null ? fitScale() : ppmm;
+    if (ev.key === "0") { ppmm = null; applyZoom(); }
+    else if (ev.key === "1") setZoom(1);
+    else setZoom(now * (ev.key === "-" ? 1 / 1.25 : 1.25));
+    return;
+  }
+  if (!typing && ev.key.toLowerCase() === "m" && selected
+      && !ev.metaKey && !ev.ctrlKey) {
+    ev.preventDefault(); flipSelected(); return;
+  }
+  if (!typing && ev.key.toLowerCase() === "r" && selected
+      && !ev.metaKey && !ev.ctrlKey) {
+    ev.preventDefault(); rotateSelected(ev.shiftKey ? 270 : 90); return;
+  }
+  if (!typing && ev.key.toLowerCase() === "n" && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+    ev.preventDefault(); startNote(); return;
+  }
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
+    ev.preventDefault(); (ev.shiftKey ? redo : undo)(); return;
+  }
+  if (ev.key !== "Escape") return;
+  if (pendingUnit || pendingNozzle) { pendingUnit = pendingNozzle = null; endPending(); return; }
+  if (!pendingClass && !pendingBubble && !pendingBranch && !pendingNote && !fromPort) {
+    multi.clear(); selected = null; paintSelection();   // nothing pending: Esc clears the selection
+  }
+  pendingClass = null; pendingBubble = false; pendingBranch = false; pendingNote = false; fromPort = null;
+  document.querySelectorAll(".sym").forEach(o => o.classList.remove("on"));
+  $("canvas").classList.remove("placing");
+  $("stPend").textContent = "—";
+});
+
+/* ---------- ribbon ---------- */
+
+document.querySelectorAll("#ribbon button[data-view]").forEach(b => {
+  b.onclick = () => { view = b.dataset.view; applyView(); };
+});
+// The list and the PDF come out in the page's language: an English page hands
+// over an English list. What was typed on the drawing stays as typed.
+const exportLang = () => (window.I18N && I18N.lang === "en") ? "?lang=en" : "";
+for (const [id, url] of Object.entries({
+  exportXml: "/api/export.xml",
+  exportDxf: "/api/export.dxf", exportSvg: "/api/export.svg",
+})) $(id).onclick = () => location = APP_BASE + url;
+for (const [id, url] of Object.entries({
+  exportPdf: "/api/export.pdf", exportXlsx: "/api/report.xlsx",
+})) $(id).onclick = () => location = APP_BASE + url + exportLang();
+// DEXPI 2 has no place for some of what a drawing holds (a line's design
+// pressure, say): the export names them first instead of leaving them out quietly.
+$("exportDexpi").onclick = async () => {
+  const out = await (await fetch(APP_BASE + "/api/export.dexpi.report")).json();
+  if (out.dropped && out.dropped.length) {
+    const shown = out.dropped.slice(0, 12).join("\n");
+    const more = out.dropped.length > 12 ? `\n……还有 ${out.dropped.length - 12} 条` : "";
+    if (!confirm(`这些内容 DEXPI 2 没有地方放，导出的 DEXPI XML 里不会有（Proteus XML 里有）：\n\n${shown}${more}\n\n照样导出吗？`)) return;
+  }
+  location = APP_BASE + "/api/export.dexpi.xml";
+};
+
+$("flip").onclick = flipSelected;
+$("reverseBtn").onclick = reverseSelected;
+$("turn").onclick = () => rotateSelected(90);
+
+// The samples are DEXPI's own reference P&ID, in its two formats.
+async function loadSample(name) {
+  selected = null;
+  const res = await fetch("/api/sample/" + name, {method: "POST"});
+  if (await pushHistory(res)) refresh();
+}
+$("loadRef").onclick = () => loadSample("dexpi-reference");
+$("loadC01").onclick = () => loadSample("c01");
+$("search").oninput = ev => drawPalette(ev.target.value);
+$("profileSel").onchange = () => { checkAll = false; refreshCheck(); };
+$("undoBtn").onclick = undo;
+$("redoBtn").onclick = redo;
+$("delBtn").onclick = removeSelected;
+document.querySelectorAll(".tabs button").forEach(b => {
+  b.onclick = () => switchPane(b.dataset.pane);
+});
+$("importBtn").onclick = () => { $("importFile").accept = ".xml,.XML"; $("importFile").click(); };
+$("importCad").onclick = () => { $("importFile").accept = ".dxf,.DXF,.dwg,.DWG"; $("importFile").click(); };
+$("importFile").onchange = async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  if (/\.(dxf|dwg)$/i.test(file.name)) {
+    ev.target.value = "";
+    return cadOpen(file);
+  }
+  $("checkBody").innerHTML = `<p class="hint">正在读 ${file.name} ……</p>`;
+  switchPane("paneCheck");
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch("/api/import", {method: "POST", body});
+  const data = await res.json();
+  ev.target.value = "";
+  if (!res.ok) {
+    $("checkBody").innerHTML = `<p class="hint">${data.error}</p>`;
+    return;
+  }
+  dropResume();
+  selected = null;
+  refresh();
+};
+
+/* ---------- 新建图纸、改图头 ---------- */
+const HEAD_FIELDS = [["drawing_no", "图号"], ["title", "图名"], ["owner", "业主"], ["project", "项目"],
+  ["project_no", "项目号"], ["plant", "装置"],
+  ["revision", "版次"], ["scale", "比例"], ["date", "日期"], ["sheet", "张次"],
+  ["designer", "设计"], ["checker", "校核"], ["reviewer", "审核"], ["approver", "批准"]];
+
+function sheetForm(title, rows, ok, onOk) {
+  const dlg = $("sheetDialog");
+  dlg.innerHTML = `<h3>${title}</h3><table>${rows.map(([key, label, control]) =>
+    `<tr><th>${label}</th><td>${control || `<input data-head="${key}">`}</td></tr>`).join("")}</table>
+    <div class="foot"><button id="sheetCancel">取消</button><button id="sheetOk" class="primary"></button></div>`;
+  $("sheetOk").textContent = ok;
+  $("sheetCancel").onclick = () => dlg.close();
+  $("sheetOk").onclick = async () => {
+    const body = {};
+    dlg.querySelectorAll("[data-head]").forEach(el => { body[el.dataset.head] = el.value; });
+    const out = await onOk(body);
+    if (out && out.error) { alert(out.error); return; }
+    dlg.close(); selected = null; refresh();
+  };
+  dlg.showModal();
+  return dlg;
+}
+
+$("newSheet").onclick = () => {
+  const sizes = ["A0", "A1", "A2", "A3"].map(s =>
+    `<option${s === "A1" ? " selected" : ""}>${s}</option>`).join("");
+  const dlg = sheetForm("加一张空白图纸", [["drawing_no", "图号（空着自动编）"], ["title", "图名"],
+    ["size", "图幅", `<select data-head="size">${sizes}</select>`]], "新建",
+    body => fetch("/api/new", {method: "POST", ...J, body: JSON.stringify(body)}).then(r => r.json()));
+  dlg.querySelector('[data-head="title"]').value = "管道及仪表流程图";
+  dlg.querySelector('[data-head="drawing_no"]').focus();
+};
+
+function editHead() {
+  const head = (doc && doc.title_block) || {};
+  const dlg = sheetForm("图头（标题栏）", HEAD_FIELDS, "保存",
+    body => fetch("/api/title_block", {method: "POST", ...J, body: JSON.stringify(body)}).then(r => r.json()));
+  dlg.querySelectorAll("[data-head]").forEach(el => { el.value = head[el.dataset.head] ?? ""; });
+}
+$("editHead").onclick = editHead;
+$("docHead").onclick = editHead;
+
+/* ---------- several at once: selection, table view, shortcuts ----------
+   One selection, shared: Shift+click or a box on the canvas, or the ticks in
+   the table, are the same set. Batch edits, moves, deletes and copies each go
+   to the server as one step, so one Ctrl+Z takes them back. */
+const multi = new Set();
+let clipboard = [];
+let tableName = "equipment";
+const tableDirty = new Map();     // "kind|id|field" -> value, kept across refreshes
+
+function paintSelection() {
+  document.querySelectorAll(".noteref").forEach(g => g.classList.remove("noteref"));
+  document.querySelectorAll("g.item").forEach(g =>
+    g.classList.toggle("selected", multi.has(g.dataset.item) || g.dataset.item === selected));
+  document.querySelectorAll("g.pipeline").forEach(g =>
+    g.classList.toggle("selected", multi.has(g.dataset.pipe) || g.dataset.pipe === selected));
+  document.querySelectorAll("#tableBody tr[data-id]").forEach(tr => {
+    const on = multi.has(tr.dataset.id) || tr.dataset.id === selected;
+    tr.classList.toggle("on", on);
+    const box = tr.querySelector("input.pick");
+    if (box) box.checked = on;
+  });
+  if (multi.size > 1) $("stSel").textContent = `${multi.size} 个`;
+  $("delBtn").disabled = !selected && !multi.size;
+}
+
+function pickOne(id, add) {
+  if (!add) multi.clear();
+  if (add && multi.has(id)) multi.delete(id); else multi.add(id);
+  if (!add || multi.has(id)) selected = id;
+  paintSelection();
+}
+
+function chosenIds() {
+  return multi.size ? [...multi] : (selected ? [selected] : []);
+}
+
+const CHAMBER_NAME = {tube: "管程", shell: "壳程"};
+const isValve = i => i.kind === "piping_component" && /Valve/.test(i.dexpi_class);
+function tableDef(name) {
+  const items = doc.items || [];
+  if (name === "equipment") {
+    const sides = [...new Set(items.filter(i => i.kind === "equipment")
+      .flatMap(i => Object.keys(i.attrs || {})).filter(k => /^(DesignP|DesignT|Material)@/.test(k)))].sort();
+    const label = k => ({DesignP: "设计压力", DesignT: "设计温度", Material: "材料"})[k.split("@")[0]]
+      + "（" + (CHAMBER_NAME[k.split("@")[1]] || k.split("@")[1]) + "）";
+    return {kind: "item", rows: items.filter(i => i.kind === "equipment"),
+      ro: [["dexpi_class", "类别"]],
+      cols: [["tag", "位号"], ["Service", "用途"], ["DesignP", "设计压力"], ["DesignT", "设计温度"],
+             ["Material", "材料"], ...sides.map(k => [k, label(k)])]};
+  }
+  if (name === "pipes") {
+    const tags = Object.fromEntries(items.map(i => [i.id, i.tag || i.id]));
+    return {kind: "pipe", rows: doc.pipes || [],
+      ro: [["ends", "起 → 止", p => `${tags[p.from_item] || "—"} → ${tags[p.to_item] || "—"}`]],
+      cols: [["line_number", "管线号"], ["fluid_code", "介质"], ["dn", "口径 DN"], ["piping_class", "管道等级"],
+             ["insulation", "保温"], ["design_p", "设计压力"], ["design_t", "设计温度"]]};
+  }
+  if (name === "valves") {
+    return {kind: "item", rows: items.filter(isValve), ro: [["dexpi_class", "类别"]],
+      cols: [["tag", "位号"], ["Size", "口径"], ["PipingClass", "管道等级"], ["Type", "型式"]]};
+  }
+  const names = Object.fromEntries([...items, ...(doc.pipes || [])].map(o => [o.id, o.tag || o.line_number || o.id]));
+  return {kind: "bubble", rows: doc.bubbles || [],
+    ro: [["attached_to", "测点", b => names[b.attached_to] || ""], ["signal_to", "驱动", b => names[b.signal_to] || ""]],
+    cols: [["tag", "位号"], ["first", "首位字母"], ["modifier", "首位修饰"], ["succ", "后续字母"], ["loop", "回路号"]]};
+}
+
+function cellValue(kind, row, key) {
+  if (kind === "item") return key === "tag" ? (row.tag || "") : ((row.attrs || {})[key] ?? "");
+  return row[key] ?? "";
+}
+
+function drawTable() {
+  if (!document.body.classList.contains("tables")) return;
+  document.querySelectorAll("#tablePane .tab").forEach(b => b.classList.toggle("on", b.dataset.table === tableName));
+  const def = tableDef(tableName);
+  $("fillCol").innerHTML = def.cols.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+  const head = `<tr><th><input type="checkbox" id="pickAll" title="全选这张表"></th>` +
+    def.cols.map(([, l]) => `<th>${l}</th>`).join("") + def.ro.map(([, l]) => `<th>${l}</th>`).join("") + "</tr>";
+  const body = def.rows.map(r => `<tr data-id="${esc(r.id)}"><td><input type="checkbox" class="pick"></td>` +
+    def.cols.map(([k]) => {
+      const key = `${def.kind}|${r.id}|${k}`;
+      const dirty = tableDirty.has(key);
+      const v = dirty ? tableDirty.get(key) : cellValue(def.kind, r, k);
+      return `<td><input data-key="${esc(key)}" value="${esc(v)}"${dirty ? ' class="dirty"' : ""}></td>`;
+    }).join("") +
+    def.ro.map(([k, , f]) => `<td class="ro">${esc(f ? f(r) : (r[k] ?? ""))}</td>`).join("") + "</tr>").join("");
+  $("tableBody").innerHTML = `<table>${head}${body}</table>` +
+    (def.rows.length ? "" : `<p class="hint" style="padding:6px">这张图上还没有。</p>`);
+  $("tableBody").querySelectorAll("input[data-key]").forEach(el => {
+    el.oninput = () => { tableDirty.set(el.dataset.key, el.value); el.classList.add("dirty"); };
+  });
+  $("tableBody").querySelectorAll("tr[data-id]").forEach(tr => {
+    tr.querySelector("input.pick").onclick = ev => { ev.stopPropagation(); pickOne(tr.dataset.id, true); };
+    tr.onclick = ev => {          // a row picked in the table is picked on the sheet too
+      if (ev.target.tagName === "INPUT") return;
+      pickOne(tr.dataset.id, ev.shiftKey);
+      const g = document.querySelector(`g.item[data-item="${CSS.escape(tr.dataset.id)}"], g.pipeline[data-pipe="${CSS.escape(tr.dataset.id)}"]`);
+      if (g) g.scrollIntoView({block: "center", inline: "center"});
+    };
+  });
+  $("pickAll").onclick = ev => {
+    def.rows.forEach(r => ev.target.checked ? multi.add(r.id) : multi.delete(r.id));
+    paintSelection();
+  };
+  paintSelection();
+}
+
+function toggleTables(on) {
+  document.body.classList.toggle("tables", on ?? !document.body.classList.contains("tables"));
+  drawTable();
+  applyZoom();
+}
+
+$("tablesBtn").onclick = () => toggleTables();
+document.querySelectorAll("#tablePane .tab").forEach(b => b.onclick = () => { tableName = b.dataset.table; drawTable(); });
+$("fillRows").onclick = () => {
+  const def = tableDef(tableName), col = $("fillCol").value, value = $("fillVal").value;
+  const rows = def.rows.filter(r => multi.has(r.id) || r.id === selected);
+  if (!rows.length) { alert("先在表里勾选要填的行，或在画布上选中它们"); return; }
+  rows.forEach(r => tableDirty.set(`${def.kind}|${r.id}|${col}`, value));
+  drawTable();
+};
+$("tableDrop").onclick = () => { tableDirty.clear(); drawTable(); };
+// The rows of this table that are ticked (or picked on the sheet). In pilot
+// pilot sheet C a balloon nobody could click on the sheet could not be got rid
+// of either: the table could only edit it.
+function tickedRows() {
+  return tableDef(tableName).rows.filter(r => multi.has(r.id) || r.id === selected);
+}
+$("tableLocate").onclick = async () => {
+  const row = tickedRows()[0];
+  if (!row) { alert("先在表里勾选一行"); return; }
+  const off = (doc.issues || []).some(i => i.kind === "off_sheet")
+    && (row.x < 0 || row.y < 0 || row.x > doc.width || row.y > doc.height);
+  if (off) {
+    if (!confirm(`${row.tag || row.line_number || row.id} 在图纸外面，图上看不见。挪回图框？`)) return;
+    await pullIn();
+  }
+  multi.clear(); selected = row.id;
+  if (!focusItem(row.id)) paintSelection();
+};
+$("tableDelete").onclick = async () => {
+  const ids = tickedRows().map(r => r.id);
+  if (!ids.length) { alert("先在表里勾选要删的行"); return; }
+  if (!confirm(`删除勾选的 ${ids.length} 行对应的对象？删了可以撤销`)) return;
+  if (await sendMany("/api/delete_many", {ids})) { multi.clear(); selected = null; refresh(); }
+};
+$("tableSave").onclick = async () => {
+  const grouped = new Map();
+  for (const [key, value] of tableDirty) {
+    const [kind, id, field] = key.split("|");
+    const k = `${kind}|${id}`;
+    if (!grouped.has(k)) grouped.set(k, {kind, id, set: {}});
+    grouped.get(k).set[field] = value;
+  }
+  if (!grouped.size) return;
+  const res = await fetch("/api/batch", {method: "POST", ...J,
+    body: JSON.stringify({changes: [...grouped.values()]})});
+  const out = await res.json();
+  if (out.error) { alert(out.error); return; }     // nothing was changed; the edits stay to fix
+  tableDirty.clear();
+  refresh();
+};
+
+async function sendMany(url, body) {
+  const res = await fetch(url, {method: "POST", ...J, body: JSON.stringify(body)});
+  const out = await res.json();
+  if (out.error) { alert(out.error); return null; }
+  return out;
+}
+
+// Deleting this many from the keyboard asks first: twice in pilot sheet C
+// a select-all and Backspace meant for a text box took the whole drawing.
+const ASK_BEFORE_DELETING = 10;
+
+async function deleteChosen() {
+  const ids = chosenIds();
+  if (ids.length <= 1) return removeSelected();
+  if (ids.length >= ASK_BEFORE_DELETING
+      && !confirm(`删除选中的 ${ids.length} 个对象？删了可以撤销`)) return;
+  if (await sendMany("/api/delete_many", {ids})) { multi.clear(); selected = null; refresh(); }
+}
+
+async function nudgeChosen(dx, dy) {
+  const ids = chosenIds();
+  if (ids.length && await sendMany("/api/move_many", {ids, dx, dy})) refresh();
+}
+
+async function copyChosen(ids) {
+  if (!ids.length) return;
+  const out = await sendMany("/api/duplicate", {ids});
+  if (out) { multi.clear(); (out.placed || []).forEach(i => multi.add(i)); selected = (out.placed || [])[0] || null; refresh(); }
+}
+
+const KEYS = [
+  ["Ctrl+Z / Ctrl+Y（或 Shift+Ctrl+Z）", "撤销 / 重做"],
+  ["Delete", "删除选中的（多个一起删，算一步）"],
+  ["Shift+点击", "加选 / 减选；在空白处拖一个框，框里的都选上"],
+  ["Ctrl+A", "全选对象和仪表"],
+  ["方向键", "移动选中的 2.5 mm；加 Shift 一次 10 mm"],
+  ["Ctrl+C / Ctrl+V", "复制 / 粘贴（属性带上，位号续号）"],
+  ["Ctrl+D", "复制一份放在旁边"],
+  ["R / Shift+R", "逆时针 / 顺时针转 90°"],
+  ["M", "左右翻转"],
+  ["N", "放一段注释文字（再点图上要放的位置）"],
+  ["T", "打开或关上表格"],
+  ["[ / ]", "收起或打开左边的符号库 / 右边的属性页"],
+  ["+ − 0 1", "放大、缩小、适应窗口、1:1"],
+  ["Esc", "取消正在放的、清掉选中"],
+  ["?", "这一页"],
+];
+function showKeys() {
+  $("keysDialog").innerHTML = `<h3 style="margin:0 0 8px;font-size:13px">快捷键</h3><table>${
+    KEYS.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+    <div style="margin-top:10px;text-align:right"><button id="keysClose" class="primary">关闭</button></div>`;
+  $("keysClose").onclick = () => $("keysDialog").close();
+  $("keysDialog").showModal();
+}
+$("keysBtn").onclick = showKeys;
+
+function fold(side, on) {
+  document.body.classList.toggle(`no-${side}`, on);
+  try { localStorage.setItem(`openpnid.fold.${side}`, document.body.classList.contains(`no-${side}`) ? "1" : ""); } catch (e) { /* fine */ }
+  applyZoom();
+}
+$("foldLeft").onclick = () => fold("left");
+$("foldRight").onclick = () => fold("right");
+try {
+  ["left", "right"].forEach(side => { if (localStorage.getItem(`openpnid.fold.${side}`)) document.body.classList.add(`no-${side}`); });
+} catch (e) { /* no storage: both open */ }
+
+/* A box dragged on empty paper selects what is inside it. */
+let boxSel = null;
+$("canvas").addEventListener("mousedown", ev => {
+  if (ev.button !== 0 || pendingClass || pendingBubble || pendingBranch || pendingNote || fromPort) return;
+  if (ev.target.closest && ev.target.closest("g.item, g.pipeline, circle.port")) return;
+  const p = modelPoint(ev);
+  if (!p) return;
+  boxSel = {from: p, start: svgPoint(ev.clientX, ev.clientY), add: ev.shiftKey, el: null};
+});
+document.addEventListener("mousemove", ev => {
+  if (!boxSel) return;
+  const svg = document.querySelector("#canvas svg"), now = svgPoint(ev.clientX, ev.clientY);
+  if (!boxSel.el) {
+    if (Math.hypot(now.x - boxSel.start.x, now.y - boxSel.start.y) < 2) return;
+    boxSel.el = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    boxSel.el.id = "boxSel"; svg.appendChild(boxSel.el);
+  }
+  boxSel.el.setAttribute("x", Math.min(boxSel.start.x, now.x)); boxSel.el.setAttribute("y", Math.min(boxSel.start.y, now.y));
+  boxSel.el.setAttribute("width", Math.abs(now.x - boxSel.start.x)); boxSel.el.setAttribute("height", Math.abs(now.y - boxSel.start.y));
+});
+document.addEventListener("mouseup", ev => {
+  const b = boxSel; boxSel = null;
+  if (!b || !b.el) return;
+  b.el.remove();
+  justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+  const p = modelPoint(ev);
+  if (!p) return;
+  const [x0, x1] = [Math.min(b.from.x, p.x), Math.max(b.from.x, p.x)];
+  const [y0, y1] = [Math.min(b.from.y, p.y), Math.max(b.from.y, p.y)];
+  if (!b.add) multi.clear();
+  for (const o of [...(doc.items || []), ...(doc.bubbles || []), ...(doc.notes || []), ...(doc.trips || [])])
+    if (o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1) multi.add(o.id);
+  selected = multi.size ? [...multi][0] : null;
+  paintSelection();
+});
+
+/* ---------- 工程：几张图纸、切换、存成一个文件、整套导出 ---------- */
+let project = null;
+
+async function drawSheets() {
+  project = await (await fetch("/api/project")).json();
+  $("projName").textContent = project.name;
+  $("sheetTabs").innerHTML = project.sheets.map(s =>
+    `<button class="sheetTab${s.index === project.current ? " on" : ""}" data-index="${s.index}"
+       title="${esc(s.title || "")}（${s.items} 个对象）">${esc(s.drawing_no)}</button>`).join("");
+  $("sheetTabs").querySelectorAll(".sheetTab").forEach(b => b.onclick = () => switchSheet(+b.dataset.index));
+  $("sheetDel").hidden = project.sheets.length < 2;
+  const bad = project.ambiguous.length + project.unnamed.length;
+  $("pairing").textContent = project.sheets.length < 2 && !project.battery_limit.length ? "" :
+    `跨页：成对 ${project.crossings.length} · 接界区 ${project.battery_limit.length}` +
+    (bad ? ` · ⚠ 配不了 ${bad}` : "");
+  $("pairing").classList.toggle("warn", bad > 0);
+}
+
+async function switchSheet(index) {
+  if (project && index === project.current) return;
+  if (tableDirty.size && !confirm("表格里还有没保存的修改，切换图纸会放弃它们。继续？")) return;
+  tableDirty.clear();
+  const out = await sendMany("/api/sheet", {action: "switch", index});
+  if (out) { selected = null; multi.clear(); endPending(); refresh(); }
+}
+
+$("sheetAdd").onclick = () => $("newSheet").click();
+$("sheetDel").onclick = async () => {
+  const s = project.sheets[project.current];
+  if (!confirm(`把图纸 ${s.drawing_no} 从工程里删掉？这一步不能撤销。`)) return;
+  const out = await sendMany("/api/sheet", {action: "remove", index: project.current});
+  if (out) { selected = null; multi.clear(); refresh(); }
+};
+$("projName").onclick = async () => {
+  const name = prompt("工程名", project ? project.name : "");
+  if (name && name.trim()) { await sendMany("/api/sheet", {action: "rename", name}); drawSheets(); }
+};
+$("pairing").onclick = () => {
+  const p = project, li = xs => xs.length ? `<ul>${xs.join("")}</ul>` : `<p class="hint">没有。</p>`;
+  $("keysDialog").innerHTML = `<h3 style="margin:0 0 8px;font-size:13px">跨页配对</h3>
+    <p class="hint">“to-X”和另一张图上的“from-X”按名字 X 配成一对（也认跨页符编号）。没有对家的算接界区：去别的装置、公用工程总管，或者还没画。</p>
+    <h4>成对 ${p.crossings.length}</h4>${li(p.crossings.map(c => `<li>${esc(c.name)}：${esc(c.out_sheet)} → ${esc(c.in_sheet)}</li>`))}
+    <h4>接界区 ${p.battery_limit.length}</h4>${li(p.battery_limit.map(b => `<li>${esc(b.sheet)}：${esc(b.name)}</li>`))}
+    ${p.ambiguous.length ? `<h4>重名，配不了 ${p.ambiguous.length}</h4>${li(p.ambiguous.map(n => `<li>${esc(n)}</li>`))}` : ""}
+    ${p.unnamed.length ? `<h4>没有名字，配不了 ${p.unnamed.length}</h4>${li(p.unnamed.map(u => `<li>${esc(u.sheet)}：${esc(u.item)}</li>`))}` : ""}
+    <div style="margin-top:10px;text-align:right"><button id="pairClose" class="primary">关闭</button></div>`;
+  $("pairClose").onclick = () => $("keysDialog").close();
+  $("keysDialog").showModal();
+};
+
+$("projSave").onclick = () => { location = APP_BASE + "/api/project.openpnid.json"; };
+$("projOpen").onclick = () => $("projFile").click();
+$("projFile").onchange = async ev => {
+  const file = ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  const body = new FormData();
+  body.append("file", file);
+  const out = await (await fetch("/api/project/open", {method: "POST", body})).json();
+  if (out.error) { alert(out.error); return; }
+  dropResume();
+  selected = null; multi.clear(); tableDirty.clear(); refresh();
+};
+$("projNew").onclick = async () => {
+  if (!confirm("换成一个新工程？现在打开的全部图纸会关掉（先“保存工程”就能再打开）。")) return;
+  if (await sendMany("/api/project/new", {})) {
+    dropResume(); selected = null; multi.clear(); tableDirty.clear(); refresh();
+  }
+};
+$("setPdf").onclick = () => { location = APP_BASE + "/api/project.pdf" + exportLang(); };
+$("setXlsx").onclick = () => { location = APP_BASE + "/api/project.xlsx" + exportLang(); };
+$("setZip").onclick = () => { location = APP_BASE + "/api/project.zip"; };
+
+/* ---------- 典型单元模板：选一个、填表、点图上放 ---------- */
+let pendingUnit = null;
+let pendingNozzle = null;     // the equipment a click on its outline adds a nozzle to
+
+$("unitBtn").onclick = async () => {
+  const list = await (await fetch("/api/units")).json();
+  const dlg = $("sheetDialog");
+  const form = t => `<p class="hint">${esc(t.description)}</p><table>${t.params.map(p =>
+    `<tr><th>${esc(p.label)}</th><td>${p.choices
+      ? `<select data-param="${p.key}">${p.choices.map(c =>
+          `<option value="${c}"${c === p.default ? " selected" : ""}>${c === "yes" ? "要" : c === "no" ? "不要" : c}</option>`).join("")}</select>`
+      : `<input data-param="${p.key}" value="${esc(p.default)}">`}</td></tr>`).join("")}</table>
+    <p class="hint">管线号里可以写 {unit}，放的时候换成单元号。位号和图上已有的重复时不让放。</p>`;
+  dlg.innerHTML = `<h3>典型单元模板</h3>
+    <select id="unitPick" style="width:100%;margin-bottom:6px">${list.map(t =>
+      `<option value="${t.name}">${esc(t.label)}</option>`).join("")}</select>
+    <div id="unitForm"></div>
+    <div class="foot"><button id="unitCancel">取消</button><button id="unitGo" class="primary">点图上放置</button></div>`;
+  const show = () => { $("unitForm").innerHTML = form(list.find(t => t.name === $("unitPick").value)); };
+  $("unitPick").onchange = show; show();
+  $("unitCancel").onclick = () => dlg.close();
+  $("unitGo").onclick = () => {
+    const params = {};
+    dlg.querySelectorAll("[data-param]").forEach(el => { params[el.dataset.param] = el.value; });
+    endPending();
+    pendingUnit = {name: $("unitPick").value, params};
+    $("canvas").classList.add("placing");
+    $("stPend").textContent = list.find(t => t.name === pendingUnit.name).label;
+    dlg.close();
+  };
+  dlg.showModal();
+};
+
+async function dropUnit(p) {
+  const unit = pendingUnit;
+  pendingUnit = null;
+  endPending();
+  const out = await sendMany("/api/unit", {...unit, x: p.x, y: p.y});
+  if (!out) return;
+  // What was drafted stays selected, so it can be moved as one (arrow keys).
+  multi.clear(); (out.placed || []).forEach(i => multi.add(i));
+  selected = (out.placed || [])[0] || null;
+  refresh();
+}
+
+/* ---------- 用 Excel 表补阀门和设备的信息 ---------- */
+$("backfillBtn").onclick = () => $("backfillFile").click();
+$("backfillFile").onchange = async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch("/api/backfill", {method: "POST", body});
+  const data = await res.json();
+  ev.target.value = "";
+  if (!res.ok) { alert(data.error); return; }
+  const list = (title, items, note) => items.length
+    ? `<h4>${title} <span>${items.length}</span></h4>${note ? `<p class="hint">${note}</p>` : ""}<ul>${
+        items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const identified = Object.entries(data.identified).map(([tag, type]) => `${tag} 认作 ${type}`);
+  $("backfillDialog").innerHTML = `
+    <h3>${esc(file.name)}：表里 ${data.rows} 行，补进图里 ${data.filled.length} 个位号</h3>
+    ${list("认出了符号类型", identified, "这些符号图上读不出是什么，按表上写的定了")}
+    ${list("补了执行机构", data.actuated, "表上写是调节阀，隔离要按调节阀处理")}
+    ${list("表和图不一致，没有改", data.conflicts, "哪个对要到现场确认，两边都没动")}
+    ${list("表里有，图上找不到这个位号", data.not_on_drawing, "位号写法不同，或者这张图没画")}
+    ${list("图上有，表里没有", data.not_in_list, "可能漏登记")}
+    <div class="foot"><button id="backfillClose" class="primary">关闭</button></div>`;
+  $("backfillDialog").showModal();
+  $("backfillClose").onclick = () => $("backfillDialog").close();
+  selected = null;
+  refresh();
+};
+
+(async () => {
+  catalog = await (await fetch("/api/catalog")).json();
+  // The control valve as one palette entry: a globe valve with its actuator
+  // drawn on the stem. Placed, it becomes the two DEXPI objects it is.
+  const gv = catalog.find(c => c.key === "GlobeValve");
+  const ac = catalog.find(c => c.kind === "actuator");
+  if (gv && ac) {
+    const [a, b] = [gv.bbox, ac.bbox];
+    catalog.unshift({...gv, key: "ControlValve", base: "GlobeValve", label: "气动调节阀",
+      id: "GlobeValve + ActuatingSystem", iso_symbol: null,
+      svg: gv.svg + `<g transform="translate(0,-13.5)">${ac.svg}</g>`,
+      bbox: [Math.min(a[0], b[0]), Math.min(a[1], b[1] + 13.5),
+             Math.max(a[2], b[2]), Math.max(a[3], b[3] + 13.5)]});
+  }
+  try {
+    const words = await (await fetch("/i18n-en.json")).json();
+    for (const c of catalog) if (words[c.label]) english[c.label] = words[c.label];
+  } catch (e) { /* search stays Chinese and class names */ }
+  for (const c of catalog) {
+    if (!OPEN_GROUPS.has(c.group)) collapsed.add(c.group);
+  }
+  drawPalette("");
+  // #check deep-links the health panel, handy for a shared link
+  if (location.hash === "#check") switchPane("paneCheck");
+  selected = "T-101";
+  refresh();
+  offerResume();
+})();
+
+/* ---------- 上次做到一半的图：问一声，要不要接着做 ---------- */
+// A new project, an opened one or an imported file is the answer: the old
+// drawing is not being carried on. Left up, "接着做" would put it back over
+// the new work (pilot sheet B: the bar still offered pilot sheet A).
+function dropResume() { $("resume").hidden = true; }
+
+async function offerResume() {
+  try {
+    const [info, hist] = await Promise.all([
+      fetch("/api/autosave").then(r => r.json()), fetch("/api/history").then(r => r.json())]);
+    // 已经动过手了，就别再打扰
+    if (!info.exists || hist.can_undo) return;
+    const when = info.saved_at.replace("T", " ").slice(0, 16);
+    $("resume").innerHTML = `<span>上次做到一半的图：<b></b>（${when}，${info.items} 个对象${
+      info.sheets > 1 ? `，工程共 ${info.sheets} 张图纸` : ""}）</span>
+      <button id="resumeYes" class="primary">接着做</button><button id="resumeNo">不用了</button>
+      <button id="resumeLater" title="先收起来，自动保存的那份还在，刷新页面会再问">稍后</button>`;
+    $("resume").querySelector("b").textContent = info.drawing_no;
+    $("resume").hidden = false;
+    $("resumeYes").onclick = async () => {
+      const res = await fetch("/api/autosave/restore", {method: "POST"});
+      if (!res.ok) { alert((await res.json()).error); return; }
+      $("resume").hidden = true; selected = null; refresh();
+    };
+    $("resumeLater").onclick = () => { $("resume").hidden = true; };
+    $("resumeNo").onclick = async () => {
+      await fetch("/api/autosave/discard", {method: "POST"});
+      $("resume").hidden = true;
+    };
+  } catch (e) { /* 没有就算了 */ }
+}
+</script>
+<dialog id="cadDialog"></dialog>
+<dialog id="backfillDialog"></dialog>
+<dialog id="sheetDialog"></dialog>
+<dialog id="keysDialog"></dialog>
+<div id="resume" hidden></div>
+<script>
+/* ---------- 把当前图直接送去做隔离方案（只在套件里出现） ---------- */
+if (window.APP_EMBEDDED) $("toIsolation").hidden = false;
+$("toIsolation").onclick = async () => {
+  const r = await sendDrawingToIsolation();
+  if (r.ok) openModule("isolation", true);
+};
+</script>
+<script src="cad-review.js"></script>

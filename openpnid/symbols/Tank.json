@@ -1,0 +1,90 @@
+{
+  "key": "Tank",
+  "shape": "VESSEL_WITH_DISHED_HEADS_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "Tank",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS445139",
+  "iso_symbol": "ISO10628:2012-2062-A",
+  "label": "罐 Tank",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Fluid",
+    "DesignP",
+    "DesignT",
+    "Volume",
+    "Material"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": -10,
+      "dy": 7.5
+    },
+    {
+      "name": "out",
+      "side": "east",
+      "dx": 10,
+      "dy": -7.5
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          10,
+          -12.5
+        ],
+        [
+          10,
+          12.5
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -6.25
+      ],
+      "radius": 21.25,
+      "start": 61.9275,
+      "end": 118.0725,
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10,
+          12.5
+        ],
+        [
+          -10,
+          -12.5
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        6.25
+      ],
+      "radius": 21.25,
+      "start": 241.9275,
+      "end": 298.0725,
+      "width": 0.3
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V. RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

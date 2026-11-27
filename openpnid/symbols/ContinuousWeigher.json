@@ -1,0 +1,118 @@
+{
+  "key": "ContinuousWeigher",
+  "shape": "CONTINUOUS_WEIGHER_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "ContinuousWeigher",
+  "kind": "equipment",
+  "rdl": "http://sandbox.dexpi.org/rdl/ContinuousWeigher",
+  "iso_symbol": null,
+  "label": "连续计量秤",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Material",
+    "Type",
+    "Capacity"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "north",
+      "dx": 0,
+      "dy": 10
+    },
+    {
+      "name": "out",
+      "side": "south",
+      "dx": 0,
+      "dy": -10
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "width": 0.35,
+      "points": [
+        [
+          -10.0,
+          10
+        ],
+        [
+          10.0,
+          10
+        ],
+        [
+          10.0,
+          -2.5
+        ],
+        [
+          0,
+          -10
+        ],
+        [
+          -10.0,
+          -2.5
+        ],
+        [
+          -10.0,
+          10
+        ]
+      ]
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -12.5,
+          -12.5
+        ],
+        [
+          12.5,
+          -12.5
+        ]
+      ],
+      "width": 0.35
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -5,
+          -10
+        ],
+        [
+          -5,
+          -12.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          -10
+        ],
+        [
+          5,
+          -12.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "text",
+      "at": [
+        0.0,
+        2.5
+      ],
+      "text": "C",
+      "height": 5.0
+    }
+  ],
+  "rdl_verified": true,
+  "source": "OpenPnID 自绘。几何按 ISO 10628 常见画法在 2.5 mm 网格上绘制，未描摹标准图样，因此不声明 ISO 登记号（iso_symbol 为 null）。RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

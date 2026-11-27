@@ -1,0 +1,28 @@
+{
+  "key": "instrumentation_bubble_shape_field",
+  "shape": "INSTRUMENTATION_BUBBLE_SHAPE_FIELD",
+  "element": "ProcessInstrumentationFunction",
+  "dexpi_class": null,
+  "kind": "annotation",
+  "rdl": null,
+  "iso_symbol": null,
+  "label": "仪表泡（现场）",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [],
+  "ports": [],
+  "geometry": [
+    {
+      "type": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 5.0,
+      "width": 0.25
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "OpenPnID 自绘。正圆，上半写功能字母、下半写回路号（ISA 5.1，国内设计院同此画法）；控制室安装的加一横线。DEXPI C01 的椭圆形不再使用。"
+}

@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+out/
+.DS_Store
+
+# 只留在本地：公司内部文件、官方测试用例、工厂数据、归档。详见 README「目录」。
+/data
+
+# 放在根目录的 PDF 一律当作随手参考的资料，不进版本库：来源和许可各不相同，
+# 而本仓库是 AGPL-3.0。要随仓库分发的规范正文放在 DEXPI 2.0/ 下面。
+/*.pdf
+# HSG 253 原文：Crown copyright，只留在本地。
+eip/rules/*.pdf
+.venv-pydexpi/
+
+# 打包产物（pip install / python -m build / 桌面安装包）
+build/
+dist/
+*.egg-info/
+*.spec.bak
+
+# 本机的预览配置（含本机路径）
+.claude/launch.json

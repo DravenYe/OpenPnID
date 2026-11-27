@@ -1,0 +1,151 @@
+{
+  "key": "RevolvingSieve",
+  "shape": "REVOLVING_SIEVE_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "RevolvingSieve",
+  "kind": "equipment",
+  "rdl": "http://sandbox.dexpi.org/rdl/RevolvingSieve",
+  "iso_symbol": "ISO10628:2012-X8029-A",
+  "label": "回转筛",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Material",
+    "Type",
+    "Capacity",
+    "MeshSize"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "north",
+      "dx": 0,
+      "dy": 7.5
+    },
+    {
+      "name": "over",
+      "side": "east",
+      "dx": 7.5,
+      "dy": -5
+    },
+    {
+      "name": "under",
+      "side": "south",
+      "dx": 0,
+      "dy": -15
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -7.5,
+          7.5
+        ],
+        [
+          7.5,
+          7.5
+        ],
+        [
+          7.5,
+          -7.5
+        ],
+        [
+          0,
+          -15
+        ],
+        [
+          -7.5,
+          -7.5
+        ],
+        [
+          -7.5,
+          7.5
+        ]
+      ],
+      "width": 0.35
+    },
+    {
+      "type": "arc",
+      "center": [
+        0.075,
+        -4.1143
+      ],
+      "radius": 6.6147,
+      "start": 54.937,
+      "end": 125.063,
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -3.75
+      ],
+      "radius": 3.75,
+      "start": 1,
+      "end": 48,
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -3.75
+      ],
+      "radius": 3.75,
+      "start": 58,
+      "end": 107,
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -3.75
+      ],
+      "radius": 3.75,
+      "start": 118,
+      "end": 168,
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -3.75
+      ],
+      "radius": 3.75,
+      "start": 180,
+      "end": 228,
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -3.75
+      ],
+      "radius": 3.75,
+      "start": 240,
+      "end": 290,
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -3.75
+      ],
+      "radius": 3.75,
+      "start": 301,
+      "end": 350,
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "几何按 ISO 10628-2:2012 表 2 的图样在 2.5 mm 网格上重绘（OpenPnID 手写矢量，逐格对照标准图样，不含标准原图）；登记号 X8029 取自同表。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

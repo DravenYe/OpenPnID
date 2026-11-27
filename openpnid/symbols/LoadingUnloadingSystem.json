@@ -1,0 +1,93 @@
+{
+  "key": "LoadingUnloadingSystem",
+  "shape": "LOADING_UNLOADING_SYSTEM_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "LoadingUnloadingSystem",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS11525012",
+  "iso_symbol": "ISO10628:2012-X8143-A",
+  "label": "装卸设施",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Material",
+    "Type",
+    "DesignP",
+    "DesignT"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": -15,
+      "dy": 0
+    },
+    {
+      "name": "out",
+      "side": "south",
+      "dx": 12.5,
+      "dy": -2.5
+    }
+  ],
+  "geometry": [
+    {
+      "type": "circle",
+      "center": [
+        0,
+        12.5
+      ],
+      "radius": 2.5,
+      "width": 0.25
+    },
+    {
+      "type": "circle",
+      "center": [
+        -12.5,
+        0
+      ],
+      "radius": 2.5,
+      "width": 0.25
+    },
+    {
+      "type": "circle",
+      "center": [
+        12.5,
+        0
+      ],
+      "radius": 2.5,
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -10.7323,
+          1.7677
+        ],
+        [
+          -1.7677,
+          10.7323
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          1.7677,
+          10.7323
+        ],
+        [
+          10.7323,
+          1.7677
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "几何按 ISO 10628-2:2012 表 2 的图样在 2.5 mm 网格上重绘（OpenPnID 手写矢量，逐格对照标准图样，不含标准原图）；登记号 X8143 取自同表。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

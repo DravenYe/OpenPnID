@@ -1,0 +1,180 @@
+{
+  "key": "TubularHeatExchanger",
+  "shape": "FLOATING_HEAD_TUBE_BUNDLE_HEAT_EXCHANGER_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "TubularHeatExchanger",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS13971182",
+  "iso_symbol": "ISO10628:2012-2512-A",
+  "label": "管壳换热器",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": ["Ident", "Service", "Type", "TubeSide", "ShellSide", "DesignP@tube", "DesignT@tube", "Material@tube", "DesignP@shell", "DesignT@shell", "Material@shell"],
+  "ports": [
+    {
+      "name": "tube_in",
+      "side": "west",
+      "dx": -17.5,
+      "dy": 0
+    },
+    {
+      "name": "tube_out",
+      "side": "east",
+      "dx": 17.5,
+      "dy": 0
+    },
+    {
+      "name": "shell_in",
+      "side": "south",
+      "dx": 0,
+      "dy": -5
+    },
+    {
+      "name": "shell_out",
+      "side": "north",
+      "dx": 0,
+      "dy": 5
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -17.5,
+          5
+        ],
+        [
+          17.5,
+          5
+        ],
+        [
+          17.5,
+          -5
+        ],
+        [
+          -17.5,
+          -5
+        ],
+        [
+          -17.5,
+          5
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -12.5,
+          5
+        ],
+        [
+          -12.5,
+          -5
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -17.5,
+          0
+        ],
+        [
+          -12.5,
+          0
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -12.5,
+          2.5
+        ],
+        [
+          10,
+          2.5
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -12.5,
+          0.8333
+        ],
+        [
+          10,
+          0.8333
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -12.5,
+          -0.8333
+        ],
+        [
+          10,
+          -0.8333
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -12.5,
+          -2.5
+        ],
+        [
+          10,
+          -2.5
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          10,
+          3.75
+        ],
+        [
+          12.5,
+          3.75
+        ],
+        [
+          12.5,
+          -3.75
+        ],
+        [
+          10,
+          -3.75
+        ],
+        [
+          10,
+          3.75
+        ]
+      ],
+      "width": 0.3
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V. RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

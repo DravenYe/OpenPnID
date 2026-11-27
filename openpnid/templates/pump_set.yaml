@@ -1,0 +1,64 @@
+# 离心泵组，一用一备。位置单位 mm，从放置点（吸入侧跨图符）量起，Y 向上。
+name: pump_set
+label: 离心泵组（一用一备）
+description: >-
+  两台离心泵并联，一用一备。每台泵进口闸阀和过滤器，出口止回阀和闸阀，
+  泵体排净阀加盲法兰，出口压力表；可选出口流量调节回路（FIC + 调节阀）。阀门选择是本工具给的起点，按项目改。
+params:
+  - {key: unit, label: 单元号（位号数字）, default: "101"}
+  - {key: valve_prefix, label: 手动阀和止回阀位号前缀, default: "V-{unit}"}
+  - {key: service, label: 用途, default: "进料泵"}
+  - {key: source, label: 来自（上游设备或图号）, default: "V-100"}
+  - {key: dest, label: 去往（下游设备或图号）, default: "E-100"}
+  - {key: fluid, label: 介质代号, default: "P"}
+  - {key: piping_class, label: 管道等级, default: "A1B"}
+  - {key: line_suction, label: 吸入管线号, default: "P-{unit}-01"}
+  - {key: line_discharge, label: 出口管线号, default: "P-{unit}-02"}
+  - {key: dn_suction, label: 吸入口径 DN, default: "100"}
+  - {key: dn_discharge, label: 出口口径 DN, default: "80"}
+  - {key: control, label: 出口流量调节, default: "yes", choices: ["yes", "no"]}
+items:
+  - {id: in,    class: FlowInPipeOffPageConnector,  at: [0, 0],    tag: "from-{source}"}
+  - {id: tee_s, class: PipeTee,                     at: [25, 0]}
+  - {id: vs_a,  class: GateValve,                   at: [45, 0],   tag: "{valve_prefix}01"}
+  - {id: st_a,  class: Strainer,                    at: [62, 0]}
+  - {id: p_a,   class: CentrifugalPump,             at: [85, 0],   tag: "P-{unit}A", attrs: {Service: "{service}"}}
+  - {id: ck_a,  class: SwingCheckValve,             at: [110, 0],  tag: "{valve_prefix}07"}
+  - {id: vd_a,  class: GateValve,                   at: [130, 0],  tag: "{valve_prefix}03"}
+  - {id: vs_b,  class: GateValve,                   at: [45, -45], tag: "{valve_prefix}02"}
+  - {id: st_b,  class: Strainer,                    at: [62, -45]}
+  - {id: p_b,   class: CentrifugalPump,             at: [85, -45], tag: "P-{unit}B", attrs: {Service: "{service}（备用）", Spare: "P-{unit}A"}}
+  - {id: ck_b,  class: SwingCheckValve,             at: [110, -45], tag: "{valve_prefix}08"}
+  - {id: vd_b,  class: GateValve,                   at: [130, -45], tag: "{valve_prefix}04"}
+  - {id: dr_a,  class: GateValve,                   at: [85, -15], tag: "{valve_prefix}05", rotation: 270}
+  - {id: bf_a,  class: BlindFlange,                 at: [85, -25]}
+  - {id: dr_b,  class: GateValve,                   at: [85, -60], tag: "{valve_prefix}06", rotation: 270}
+  - {id: bf_b,  class: BlindFlange,                 at: [85, -70]}
+  - {id: tee_d, class: PipeTee,                     at: [155, 0]}
+  - {id: fv,    class: GlobeValve,                  at: [180, 0],  tag: "FV-{unit}", actuated: true, when: control}
+  - {id: out,   class: FlowOutPipeOffPageConnector, at: [210, 0],  tag: "to-{dest}"}
+pipes:
+  - {from: in.out,      to: tee_s.a,     line: "{line_suction}", dn: "{dn_suction}"}
+  - {from: tee_s.b,     to: vs_a.in,     line: "{line_suction}", dn: "{dn_suction}"}
+  - {from: vs_a.out,    to: st_a.in,     line: "{line_suction}", dn: "{dn_suction}"}
+  - {from: st_a.out,    to: p_a.suction, line: "{line_suction}", dn: "{dn_suction}"}
+  - {from: tee_s.d,     to: vs_b.in,     line: "{line_suction}", dn: "{dn_suction}"}
+  - {from: vs_b.out,    to: st_b.in,     line: "{line_suction}", dn: "{dn_suction}"}
+  - {from: st_b.out,    to: p_b.suction, line: "{line_suction}", dn: "{dn_suction}"}
+  - {id: dis_a, from: p_a.discharge, to: ck_a.in, line: "{line_discharge}", dn: "{dn_discharge}"}
+  - {from: ck_a.out,    to: vd_a.in,     line: "{line_discharge}", dn: "{dn_discharge}"}
+  - {from: vd_a.out,    to: tee_d.a,     line: "{line_discharge}", dn: "{dn_discharge}"}
+  - {id: dis_b, from: p_b.discharge, to: ck_b.in, line: "{line_discharge}", dn: "{dn_discharge}"}
+  - {from: ck_b.out,    to: vd_b.in,     line: "{line_discharge}", dn: "{dn_discharge}"}
+  - {from: vd_b.out,    to: tee_d.d,     line: "{line_discharge}", dn: "{dn_discharge}"}
+  - {from: p_a.drain,   to: dr_a.in,     line: "{line_suction}", dn: "20"}
+  - {from: dr_a.out,    to: bf_a.in,     line: "{line_suction}", dn: "20"}
+  - {from: p_b.drain,   to: dr_b.in,     line: "{line_suction}", dn: "20"}
+  - {from: dr_b.out,    to: bf_b.in,     line: "{line_suction}", dn: "20"}
+  - {id: flow, from: tee_d.b, to: fv.in,  line: "{line_discharge}", dn: "{dn_discharge}", when: control}
+  - {from: fv.out,      to: out.in,      line: "{line_discharge}", dn: "{dn_discharge}", when: control}
+  - {from: tee_d.b,     to: out.in,      line: "{line_discharge}", dn: "{dn_discharge}", unless: control}
+bubbles:
+  - {tag: "PI-{unit}A", at: [98, 20],  measures: dis_a}
+  - {tag: "PI-{unit}B", at: [98, -25], measures: dis_b}
+  - {tag: "FIC-{unit}", at: [168, 28], measures: flow, drives: fv, panel: true, when: control}

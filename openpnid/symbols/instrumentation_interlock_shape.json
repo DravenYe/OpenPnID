@@ -1,0 +1,20 @@
+{
+  "key": "instrumentation_interlock_shape",
+  "shape": "INSTRUMENTATION_INTERLOCK_SHAPE",
+  "element": "ProcessInstrumentationFunction",
+  "dexpi_class": null,
+  "kind": "annotation",
+  "rdl": null,
+  "iso_symbol": null,
+  "label": "联锁（菱形）",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [],
+  "ports": [],
+  "geometry": [
+    {"type": "polyline", "points": [[0, 6.5], [6.5, 0], [0, -6.5], [-6.5, 0], [0, 6.5]], "width": 0.25}
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "ISA 5.1 的联锁逻辑菱形（binary logic / interlock），OpenPnID 按 2.5 mm 网格手画；DEXPI 2.0.1 没有为 ProcessSafetyFunction 规定图形"
+}

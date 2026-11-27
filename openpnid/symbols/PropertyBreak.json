@@ -1,0 +1,124 @@
+{
+  "key": "PropertyBreak",
+  "shape": "PROPERTY_BREAK_SHAPE",
+  "element": "PropertyBreak",
+  "dexpi_class": "PropertyBreak",
+  "kind": "piping_component",
+  "rdl": "http://sandbox.dexpi.org/rdl/PropertyBreak",
+  "iso_symbol": null,
+  "label": "物性分界",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "PipingClassBreak",
+    "NominalDiameterBreak",
+    "InsulationBreak",
+    "CompositionBreak"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "name": "out",
+      "side": "east",
+      "dx": 0,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          12.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          12.5
+        ],
+        [
+          5,
+          17.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          5,
+          17.5
+        ],
+        [
+          0,
+          22.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          22.5
+        ],
+        [
+          -5,
+          17.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -5,
+          17.5
+        ],
+        [
+          0,
+          12.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          12.5
+        ],
+        [
+          0,
+          22.5
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "label_above": false,
+  "source": "DEXPI C02 example P&ID (TrainingTestCases, ComponentName DEXPI-PROPERTYBREAK), CC BY 4.0, DEXPI e.V. RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

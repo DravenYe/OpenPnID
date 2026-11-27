@@ -1,0 +1,90 @@
+{
+  "key": "PlugValve",
+  "shape": "PLUG_VALVE_SHAPE",
+  "element": "PipingComponent",
+  "dexpi_class": "PlugValve",
+  "kind": "piping_component",
+  "rdl": "http://data.posccaesar.org/rdl/RDS421109",
+  "iso_symbol": null,
+  "label": "旋塞阀",
+  "role": "isolatable",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Size",
+    "PipingClass",
+    "Material",
+    "Operation"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": -5,
+      "dy": 0
+    },
+    {
+      "name": "out",
+      "side": "east",
+      "dx": 5,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -5,
+          2.5
+        ],
+        [
+          5,
+          -2.5
+        ],
+        [
+          5,
+          2.5
+        ],
+        [
+          -5,
+          -2.5
+        ],
+        [
+          -5,
+          2.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -1.25,
+          1.25
+        ],
+        [
+          1.25,
+          1.25
+        ],
+        [
+          1.25,
+          -1.25
+        ],
+        [
+          -1.25,
+          -1.25
+        ],
+        [
+          -1.25,
+          1.25
+        ]
+      ],
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "OpenPnID。几何按 ISO 10628 / HG-T 20519 常见画法在 2.5 mm 网格上自绘。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

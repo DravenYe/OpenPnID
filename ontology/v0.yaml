@@ -1,0 +1,187 @@
+# 运营本体 v0 草案。范围只到能量隔离用例，用不到的类型不进来。
+version: 0.1-draft
+
+# 每个对象都有本体自己发的 id。外部系统的标识只是别名：一台设备可以同时被
+# 厂商系统和 OpenPnID 认识，改图也不会改变它是谁。
+conventions:
+  object_id: 本体发放的 UUID，永不复用
+  external_ids: "[{system, identifier}]，DEXPI 的 Context + PersistentID 落在这里"
+  sourced_property: 标记 sourced 的属性按“值 + 来源 + 时间 + 核实人”存，同一属性可有多个来源
+  history: 对象变更只追加版本，不覆盖；方案引用批准那一刻的版本
+
+object_types:
+  FunctionalLocation:
+    label: 功能位置（位号）
+    note: 工艺上的那个位置。换一台备用泵，位号不变
+    properties:
+      tag: {type: string, required: true}
+      site: {type: string, required: true}
+      unit: {type: string, required: true}
+      dexpi_class: {type: string, required: true}
+      medium: {type: string, sourced: true}
+      design_pressure: {type: string, sourced: true}
+      design_temperature: {type: string, sourced: true}
+    implements: []        # 由 dexpi_class 决定，见 interfaces
+
+  PhysicalAsset:
+    label: 实体设备
+    note: 有序列号的那台东西，可以搬走、换掉
+    properties:
+      serial_no: {type: string}
+      manufacturer: {type: string}
+      model: {type: string}
+
+  PipeSegment:
+    label: 管段
+    note: 盲板和拆短节落在管段上，所以它要是对象
+    properties:
+      line_number: {type: string, sourced: true}
+      fluid_code: {type: string, sourced: true}
+      dn: {type: string, sourced: true}
+      piping_class: {type: string, sourced: true}
+
+  DrawingRevision:
+    label: 图纸版本
+    properties:
+      drawing_no: {type: string, required: true}
+      revision: {type: string, required: true}
+      sha256: {type: string, required: true}
+      source_file: {type: string}
+
+  DrawingOccurrence:
+    label: 图上符号
+    note: 一个位号可以出现在多张图上。这是图上的那一次出现，不是设备本身
+    properties:
+      proteus_id: {type: string, note: 只在该版本文件内有效}
+      x: {type: number}
+      y: {type: number}
+
+  EnergySource:
+    label: 能量源
+    properties:
+      energy_type:
+        type: enum
+        values: [process, electrical, pneumatic, hydraulic, thermal, stored, gravity]
+        required: true
+      note: {type: string}
+
+  IsolationPlan:
+    label: 隔离方案
+    properties:
+      plan_no: {type: string, required: true}
+      title: {type: string}
+      status: {type: enum, values: [draft, submitted, approved, active, released, withdrawn], required: true}
+      rule_set: {type: string, required: true}
+      work_type: {type: string}
+
+  IsolationPoint:
+    label: 隔离点
+    properties:
+      point_no: {type: string, required: true}
+      method: {type: string, required: true}
+      sequence: {type: integer}
+      lock_no: {type: string}
+      state: {type: enum, values: [planned, applied, verified, removed], required: true}
+
+  FieldVerification:
+    label: 现场核实记录
+    note: 按对象甚至按属性记录。一张图上总是有的核实了、有的没有
+    properties:
+      property: {type: string, note: 为空表示核实对象的存在和位置}
+      result: {type: enum, values: [confirmed, differs, not_found], required: true}
+      observed_value: {type: string}
+      verified_at: {type: datetime, required: true}
+      verified_by: {type: person, required: true}
+      photo: {type: attachment}
+
+  PermitToWork:
+    label: 作业票
+    properties:
+      permit_no: {type: string, required: true}
+      status: {type: enum, values: [open, closed, cancelled], required: true}
+
+  ChangeRecord:
+    label: 变更（MOC）
+    properties:
+      change_no: {type: string, required: true}
+      description: {type: string}
+      effective_on: {type: date}
+
+link_types:
+  # 工厂结构
+  installed_at:   {from: PhysicalAsset,     to: FunctionalLocation, cardinality: "many-to-one"}
+  occurrence_of:  {from: DrawingOccurrence, to: FunctionalLocation, cardinality: "many-to-one"}
+  appears_on:     {from: DrawingOccurrence, to: DrawingRevision,    cardinality: "many-to-one"}
+  connects:       {from: PipeSegment,       to: FunctionalLocation, cardinality: "many-to-many", note: 管段两端，拓扑由此而来}
+  supplied_by:    {from: FunctionalLocation, to: EnergySource,      cardinality: "many-to-many"}
+  # 隔离
+  targets:        {from: IsolationPlan,  to: FunctionalLocation, cardinality: "many-to-many", note: 检修范围}
+  based_on:       {from: IsolationPlan,  to: DrawingRevision,    cardinality: "many-to-many"}
+  has_point:      {from: IsolationPlan,  to: IsolationPoint,     cardinality: "one-to-many"}
+  applied_at:     {from: IsolationPoint, to: FunctionalLocation, cardinality: "many-to-one", note: 阀门类措施}
+  cuts:           {from: IsolationPoint, to: PipeSegment,        cardinality: "many-to-one", note: 盲板类措施}
+  isolates:       {from: IsolationPoint, to: EnergySource,       cardinality: "many-to-many"}
+  authorises:     {from: PermitToWork,   to: IsolationPlan,      cardinality: "many-to-one"}
+  # 核实与变更
+  verifies:       {from: FieldVerification, to: FunctionalLocation, cardinality: "many-to-one"}
+  verifies_point: {from: FieldVerification, to: IsolationPoint,     cardinality: "many-to-one"}
+  affects:        {from: ChangeRecord,      to: FunctionalLocation, cardinality: "many-to-many"}
+
+# 接口让规则按能力写，不用逐个列类名。上级类查询来自 DEXPI 继承表。
+# 没有归类的 dexpi_class 不算可隔离，并且要报告，不能默认当作安全。
+interfaces:
+  Isolatable:  {label: 可隔离, implemented_by: FunctionalLocation}
+  Lockable:    {label: 可上锁, implemented_by: FunctionalLocation}
+  EnergyBearing: {label: 带能量, implemented_by: FunctionalLocation}
+
+action_types:
+  verify_in_field:
+    label: 标记现场核实
+    creates: FieldVerification
+    guards:
+      - verified_by 必须是当前登录人
+      - result 为 differs 时必须填 observed_value
+  submit_plan:
+    label: 提交方案
+    on: IsolationPlan
+    guards:
+      - 方案没有 blocking 项
+      - 方案引用的对象全部能解析
+  approve_plan:
+    label: 批准方案
+    on: IsolationPlan
+    guards:
+      - status 是 submitted
+      - 批准人不是编制人
+      - based_on 的图纸版本仍是最新版
+  apply_lock:
+    label: 挂牌上锁
+    on: IsolationPoint
+    guards:
+      - 所属方案 status 是 approved 或 active
+      - lock_no 必填
+  release_isolation:
+    label: 解除隔离
+    on: IsolationPlan
+    guards:
+      - 关联作业票全部关闭
+  record_change:
+    label: 登记变更
+    creates: ChangeRecord
+    effects:
+      - 受影响且未解除的方案状态转为待重审
+
+functions:
+  compute_boundaries: {provider: eip, input: FunctionalLocation, output: IsolationPoint 候选}
+  impact_of_change:   {provider: ontology, input: ChangeRecord, output: IsolationPlan 列表}
+
+audit:
+  note: 每次动作记录谁、何时、改前改后，只追加
+
+acceptance:
+  question: 检修 P-101 要隔离哪些点、哪些已经现场核实、谁批准的、最近的变更影响了哪些方案
+  steps:
+    - {ask: 要隔离哪些点, path: [FunctionalLocation, targets, IsolationPlan, has_point, IsolationPoint]}
+    - {ask: 哪些已核实, path: [IsolationPoint, verifies_point, FieldVerification]}
+    - {ask: 谁批准的, path: [IsolationPlan, audit]}
+    - {ask: 变更影响了哪些方案, path: [ChangeRecord, affects, FunctionalLocation, targets, IsolationPlan]}

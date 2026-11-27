@@ -1,0 +1,86 @@
+{
+  "key": "EjectorPump",
+  "shape": "EJECTOR_PUMP_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "EjectorPump",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS860624",
+  "iso_symbol": "ISO10628:2012-X8096-A",
+  "label": "喷射泵",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": ["Ident", "Service", "Type", "Fluid", "Capacity", "Head", "DesignP", "DesignT", "Material"],
+  "ports": [
+    {
+      "name": "suction",
+      "side": "west",
+      "dx": -7.5,
+      "dy": 0
+    },
+    {
+      "name": "discharge",
+      "side": "east",
+      "dx": 7.5,
+      "dy": 0
+    },
+    {
+      "name": "motive",
+      "side": "north",
+      "dx": 0,
+      "dy": 7.5
+    }
+  ],
+  "geometry": [
+    {
+      "type": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 7.5,
+      "width": 0.35
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          7.5
+        ],
+        [
+          7.5,
+          0
+        ],
+        [
+          0,
+          -7.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        -1.3125,
+        9.9107
+      ],
+      "radius": 7.798,
+      "start": 230.715,
+      "end": 309.285,
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        -1.3125,
+        -9.9107
+      ],
+      "radius": 7.798,
+      "start": 50.715,
+      "end": 129.285,
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "几何按 ISO 10628-2:2012 表 2 的图样在 2.5 mm 网格上重绘（OpenPnID 手写矢量，逐格对照标准图样，不含标准原图）；登记号 X8096 取自同表。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

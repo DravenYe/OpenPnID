@@ -1,0 +1,97 @@
+{
+  "key": "ReciprocatingPump",
+  "shape": "RECIPROCATING_PUMP_SHAPE",
+  "element": "Equipment",
+  "dexpi_class": "ReciprocatingPump",
+  "kind": "equipment",
+  "rdl": "http://data.posccaesar.org/rdl/RDS416969",
+  "iso_symbol": "ISO10628:2012-X8094-A",
+  "label": "往复泵",
+  "role": "energy",
+  "scale": 1.0,
+  "datasheet": ["Ident", "Service", "Type", "Fluid", "Capacity", "Head", "Speed", "Power", "DesignP", "DesignT", "Material"],
+  "ports": [
+    {
+      "name": "suction",
+      "side": "west",
+      "dx": -7.5,
+      "dy": 0
+    },
+    {
+      "name": "discharge",
+      "side": "east",
+      "dx": 7.5,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 7.5,
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          7.5
+        ],
+        [
+          7.5,
+          0
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          0,
+          -7.5
+        ],
+        [
+          7.5,
+          0
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -2.5,
+          0
+        ],
+        [
+          2.5,
+          0
+        ]
+      ],
+      "width": 0.3
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          2.5,
+          2.5
+        ],
+        [
+          2.5,
+          -2.5
+        ]
+      ],
+      "width": 0.3
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V. RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

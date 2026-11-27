@@ -1,0 +1,47 @@
+/* 两个模块和外壳共用的样式：颜色、字体、按钮、输入框、徽标。
+   各页面自己只管布局。改颜色、圆角、焦点样式，改这里一处。 */
+:root {
+  --accent: #2f6fe4;        /* 主色，和 Logo 同一个蓝 */
+  --accent-hover: #2459c0;
+  --accent-soft: #e8effc;   /* 浅底：悬停、选中 */
+  --ink: #1f2429;
+  --ink-soft: #626c76;
+  --dim: var(--ink-soft);
+  --line: #d3d8de;
+  --line-soft: #e4e8ec;
+  --ok: #1a7f4b;
+  --warn: #b25f08;
+  --bad: #c9202d;
+  --radius: 4px;
+  --font: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+}
+
+body { font-family: var(--font); color: var(--ink); }
+
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select, input, textarea {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+}
+button { padding: 4px 11px; cursor: pointer; }
+select, input, textarea { padding: 4px 6px; max-width: 100%; }
+input { cursor: text; }
+button:hover { background: var(--accent-soft); border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+button:disabled:hover { background: #fff; border-color: var(--line); }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+button.primary, button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover, button.on:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+button.danger { color: var(--bad); }
+
+a { color: var(--accent); }
+
+/* 徽标：状态一眼能看出 */
+.chip { font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--line);
+        color: var(--ink-soft); background: #fafbfc; white-space: nowrap; }
+.chip.ok   { color: var(--ok);   border-color: #a9d9bf; background: #eefaf3; }
+.chip.bad  { color: var(--bad);  border-color: #f0b5ba; background: #fdeef0; }
+.chip.warn { color: var(--warn); border-color: #f0c98a; background: #fff6e8; }
+.chip.act { cursor: pointer; }
+.chip.act:hover { filter: brightness(.96); }

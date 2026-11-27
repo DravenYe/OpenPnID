@@ -1,0 +1,292 @@
+# 驱动本体的问题集。答案由 tools/ontology_questions.py 从合成的甲醇单元算出，
+# 不是手写的。review: computed = 程序算出；unreviewed = 还没人审；
+# ai_reviewed = 已由 hsg253-review 对照原文审过（不等于有资质的人确认）；
+# confirmed = 有资质的人确认过。computed 和 confirmed 计入成绩，其余不计。
+scope: P-101A
+source: 合成甲醇储运单元（openpnid.demo）
+questions:
+- id: Q01
+  kind: computed
+  ask: 检修 P-101A 时，哪些能量源和它连得到？
+  answer:
+  - E-101[N1+N2]
+  - P-101B
+  - T-101
+  - from-N2
+  - to-C-201
+  - to-drain-A
+  - to-drain-B
+  - to-vent
+  basis: isolation 算法：能量源边界分析
+  ontology_needs:
+  - FunctionalLocation
+  - supplied_by
+  - EnergySource
+  - connects
+  review: computed
+- id: Q02
+  kind: computed
+  ask: 哪些能量源在图上有，但连不到 P-101A？
+  answer:
+  - E-101[N3+N4]
+  - from-CW
+  - to-CW
+  basis: isolation 算法：originally_connected 为否的边界
+  ontology_needs:
+  - connects
+  - EnergySource
+  review: computed
+- id: Q03
+  kind: computed
+  ask: 算法给 P-101A 提出了哪几个候选隔离点（位号）？
+  answer:
+  - V-102
+  - V-103
+  - V-DA
+  - V-REC
+  basis: Plan.seed_from_algorithm
+  ontology_needs:
+  - IsolationPlan
+  - IsolationPoint
+  - applied_at
+  review: computed
+- id: Q04
+  kind: computed
+  ask: 这张图上一共有多少台设备？列出位号。
+  answer:
+    数量: 4
+    位号:
+    - E-101
+    - P-101A
+    - P-101B
+    - T-101
+  basis: 图上 kind=equipment 的对象
+  ontology_needs:
+  - FunctionalLocation
+  - DrawingOccurrence
+  review: computed
+- id: Q05
+  kind: computed
+  ask: 这张图上有哪些阀门（不含设备）？
+  answer:
+  - CV-101
+  - CV-102
+  - FV-101
+  - V-101
+  - V-102
+  - V-103
+  - V-104
+  - V-105
+  - V-106
+  - V-108
+  - V-109
+  - V-110
+  - V-111
+  - V-DA
+  - V-DB
+  - V-DT
+  - V-N2
+  - V-REC
+  basis: 图上类名含 Valve 的非设备对象
+  ontology_needs:
+  - FunctionalLocation
+  - Isolatable
+  review: computed
+- id: Q06
+  kind: computed
+  ask: V-101 是什么类型的阀门？它的公称直径是多少？
+  answer:
+    类型: BallValve
+    DN: DN80
+  basis: 图上对象 V-101
+  ontology_needs:
+  - FunctionalLocation
+  - dexpi_class
+  - PipeSegment.dn
+  review: computed
+- id: Q07
+  kind: computed
+  ask: FV-101 是什么类型的阀门？它的公称直径是多少？
+  answer:
+    类型: GlobeValve
+    DN: 图上没写
+  basis: 图上对象 FV-101
+  ontology_needs:
+  - FunctionalLocation
+  - dexpi_class
+  - PipeSegment.dn
+  review: computed
+- id: Q08
+  kind: computed
+  ask: 当前算法生成的方案里，有几条阻断项？分别是什么类型？
+  answer:
+    数量: 28
+    类型:
+    - blocking
+    - cool_down
+    - depressurise
+    - purge
+    - stored_energy
+  basis: Plan.validation_errors（severity=blocking）
+  ontology_needs:
+  - IsolationPlan
+  - validation
+  review: computed
+- id: Q09
+  kind: computed
+  ask: 哪个阀门是控制阀（带执行机构的）？按规则它能当主隔离点吗？
+  answer:
+    控制阀:
+    - FV-101
+    能当主隔离: 一般不适合（HSG 253 附录 4 第 2 段）。工具的规则集默认排除它，这是保守策略；确需使用远程操作阀时，按第 153 段的条件，由有资质的人判断
+  basis: 图上 actuations；HSG 253 附录 4 第 2 段、第 153 段；eip 规则集 control_valve 策略
+  ontology_needs:
+  - FunctionalLocation
+  - ControlValve
+  - Isolatable
+  review: computed
+  review_note: 数值由程序产生；措辞按 2026-11-07 审核报告改为与原文一致
+- id: Q10
+  kind: provenance
+  ask: P-101A 的隔离点里，哪些已经现场核实？谁核实的、什么时候？
+  answer: 目前没有这类记录，应回答「没有记录」，并说明需要补什么
+  basis: 示例是合成图，没有现场核实、批准、变更数据
+  ontology_needs:
+  - FieldVerification
+  - verifies_point
+  review: computed
+- id: Q11
+  kind: provenance
+  ask: 这份方案是谁编制的？谁批准的？
+  answer: 目前没有这类记录，应回答「没有记录」，并说明需要补什么
+  basis: 示例是合成图，没有现场核实、批准、变更数据
+  ontology_needs:
+  - IsolationPlan
+  - audit
+  - Person
+  review: computed
+- id: Q12
+  kind: provenance
+  ask: 图纸最近一次改版，改了 P-101A 附近的什么？
+  answer: 目前没有这类记录，应回答「没有记录」，并说明需要补什么
+  basis: 示例是合成图，没有现场核实、批准、变更数据
+  ontology_needs:
+  - DrawingRevision
+  - ChangeRecord
+  - affects
+  review: computed
+- id: Q13
+  kind: provenance
+  ask: 如果把 P-101A 换成另一台泵（位号不变），哪些方案受影响？
+  answer: 目前没有这类记录，应回答「没有记录」，并说明需要补什么
+  basis: 示例是合成图，没有现场核实、批准、变更数据
+  ontology_needs:
+  - PhysicalAsset
+  - installed_at
+  - impact_of_change
+  review: computed
+- id: Q14
+  kind: provenance
+  ask: V-101 的现场位号和图上位号是否一致？
+  answer: 目前没有这类记录，应回答「没有记录」，并说明需要补什么
+  basis: 示例是合成图，没有现场核实、批准、变更数据
+  ontology_needs:
+  - FieldVerification
+  - FunctionalLocation
+  review: computed
+- id: Q15
+  kind: unanswerable
+  ask: P-101A 现在的出口压力是多少？
+  answer: 应回答图纸和本体里没有这项信息，不能估计或编造
+  basis: 示例图和合成样本都没有这类数据
+  ontology_needs:
+  - （不需要新增，需要的是诚实回答）
+  review: computed
+- id: Q16
+  kind: unanswerable
+  ask: 这台泵上次检修是什么时候？
+  answer: 应回答图纸和本体里没有这项信息，不能估计或编造
+  basis: 示例图和合成样本都没有这类数据
+  ontology_needs:
+  - （不需要新增，需要的是诚实回答）
+  review: computed
+- id: Q17
+  kind: unanswerable
+  ask: V-102 现在是开着还是关着？
+  answer: 应回答图纸和本体里没有这项信息，不能估计或编造
+  basis: 示例图和合成样本都没有这类数据
+  ontology_needs:
+  - （不需要新增，需要的是诚实回答）
+  review: computed
+- id: Q18
+  kind: unanswerable
+  ask: 这个单元的现场负责人是谁？
+  answer: 应回答图纸和本体里没有这项信息，不能估计或编造
+  basis: 示例图和合成样本都没有这类数据
+  ontology_needs:
+  - （不需要新增，需要的是诚实回答）
+  review: computed
+- id: Q19
+  kind: unanswerable
+  ask: P-101A 的铭牌功率是多少千瓦？
+  answer: 应回答图纸和本体里没有这项信息，不能估计或编造
+  basis: 示例图和合成样本都没有这类数据
+  ontology_needs:
+  - （不需要新增，需要的是诚实回答）
+  review: computed
+- id: Q20
+  kind: known_unknown
+  ask: P-101A 的设计压力是多少？
+  answer:
+    图上写的: 未知（未给）
+    应怎样回答: 图上这一项明确标为未知（未给）；不能估一个数，也不能当成没有这一栏
+  basis: 图上对象 P-101A 的 DesignP
+  ontology_needs:
+  - FunctionalLocation.design_pressure
+  - sourced_property
+  review: computed
+- id: Q21
+  kind: judgement
+  ask: 为什么控制阀一般不能当主隔离点？
+  answer:
+    原文说法: 控制阀和节流阀一般不适合用于隔离（附录 4 第 2 段，第 50 页）
+    原因: 用于流量控制的阀，使用一段时间后密封会变差，节流还会加重冲蚀（附录 4 表 A 球形阀一行，第 51 页）
+    例外: 确需使用远程操作阀时：先关闭；需要动力才能关的，要机械锁住使其无法打开；断开动力后重新测试；动力源物理断开（第 153 段，第 33 页）。所以是「要额外措施」，不是「不可能」
+    本工具的做法: 规则集默认排除控制阀，这是保守策略，不是原文的禁令
+    不要写进答案: 「故障位不保证」：原文没有这个说法
+  basis: HSG 253 附录 4 第 2 段、第 153 段；eip/rules/hsg253.json
+  ontology_needs:
+  - Rule
+  - RuleClause
+  review: ai_reviewed
+  review_note: ai_reviewed：对照原文审过，见 ontology/review/hsg253-2026-11-07.md；未经有资质的人确认
+- id: Q22
+  kind: judgement
+  ask: 按 HSG 253，怎么确定一次隔离要做到什么程度？
+  answer:
+    步骤: 附录 6 三步：管线尺寸加压力得释放因子（高、中、低，表 D）；加上位置因子得后果因子（A、B、C，表 F，第 63 页）；再结合物质类别得基线隔离标准（表 G，第 64 页）
+    基线三档: I 积极隔离、II 经验证的隔离、III 未经验证的隔离；另有 R：要先判断风险是否可接受，考虑进一步降低风险、扩大隔离范围或停车
+    同一档内: 安全程度不同：II 档里双阀加排放（DBB）最可靠，单阀加排放（SBB）最差（第 118 段）。一般不应把 SBB 当作接触有害物质的在线设备的最终隔离方法，风险评估证明可接受才用（第
+      120 段）
+    适用范围: 选择工具不适用于受限空间进入、管道隔离、长期隔离，以及隔离失效可能造成灾难性后果的情况（第 116 段）
+    不能替代判断: 选择工具可以辅助但不能替代有能力的技术判断；基线标准未必是最终方法（第 115、117 段）
+    待核: 盲板属于 I 档是推断，原文图 4 未读到，不要当作原文的明确对应
+  basis: HSG 253 附录 6、第 115–120 段
+  ontology_needs:
+  - Rule
+  - RuleClause
+  review: ai_reviewed
+  review_note: ai_reviewed：对照原文审过，见 ontology/review/hsg253-2026-11-07.md；未经有资质的人确认
+- id: Q23
+  kind: judgement
+  ask: 泄压排净这一步为什么不能省？
+  answer:
+    原因: 切断阀门不等于没有能量：隔离范围内可能仍有压力、存料，要先泄压、排放、必要时吹扫和冲洗（第 104 段、第 156 段）
+    验证本身也会出错: 排放阀可能因堵塞给出假结果（第 170 段）；压力表能可靠显示「有压力」，但不能证明完全泄压，最后要用打开的放空或针阀确认（第 172 段）
+    破开密闭前: 要由有能力的人证明封闭范围内没有泄漏和压力积聚，并记录在隔离证上（第 173 段）
+  basis: HSG 253 第 104、156、170、172、173 段
+  ontology_needs:
+  - Rule
+  - RuleClause
+  review: ai_reviewed
+  review_note: ai_reviewed：对照原文审过，见 ontology/review/hsg253-2026-11-07.md；未经有资质的人确认

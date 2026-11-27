@@ -1,0 +1,29 @@
+{
+  "key": "t_type_connection",
+  "shape": "T_TYPE_CONNECTION_SHAPE",
+  "element": "PipingComponent",
+  "dexpi_class": null,
+  "kind": "annotation",
+  "rdl": null,
+  "iso_symbol": null,
+  "label": "三通接点",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [],
+  "ports": [],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [[0, 10], [0, 0]],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [[-10, 0], [10, 0]],
+      "width": 0.25
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V."
+}

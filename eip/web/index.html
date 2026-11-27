@@ -1,0 +1,1098 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>能量隔离方案设计工具</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E %3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%232f6fe4%22/%3E %3Cpath d=%22M3.5 22H28.5%22 stroke=%22%23ffffff%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E %3Cpath d=%22M7 16.5V27.5L15 16.5V27.5Z%22 fill=%22%232f6fe4%22 stroke=%22%23ffffff%22 stroke-width=%222%22 stroke-linejoin=%22round%22/%3E %3Cpath d=%22M23.5 22V14%22 stroke=%22%23ffffff%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/%3E %3Ccircle cx=%2223.5%22 cy=%229.5%22 r=%224.3%22 fill=%22%232f6fe4%22 stroke=%22%23ffffff%22 stroke-width=%221.9%22/%3E %3C/svg%3E">
+<script src="/base.js"></script>
+<script src="/i18n.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root{--bg:#f6f7f9;--pane:#fff;--elec:#1256c4}
+  *{box-sizing:border-box}
+  body{margin:0;font-size:13px;line-height:1.55;
+       background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+  header{background:var(--pane);border-bottom:1px solid var(--line);padding:8px 14px;
+         display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:14px;margin:0;font-weight:650;white-space:nowrap}
+  .dim{color:var(--dim)}
+  main{flex:1;display:flex;min-height:0}
+  #left{flex:1.3;background:var(--pane);border-right:1px solid var(--line);
+        display:flex;flex-direction:column;padding:10px;min-width:380px;min-height:0}
+  #viewport{flex:1;position:relative;overflow:hidden;border:1px solid var(--line);
+            border-radius:6px;background:#fafbfc;min-height:0;touch-action:none}
+  #canvas{position:absolute;inset:0}
+  #canvas svg{width:100%;height:100%;display:block;transform-origin:0 0;user-select:none}
+  #canvas.grabbing{cursor:grabbing}
+  #canvas:not(.grabbing){cursor:grab}
+  #viewControls{position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:5px}
+  #viewControls button{padding:3px 9px;font-size:12px}
+  #right{flex:1;overflow:auto;padding:10px 12px;min-width:430px}
+
+  /* 图上点选：透明热区覆盖每个对象与每条管段 */
+  .eip-hit{cursor:pointer}
+  circle.eip-hit:hover{fill:rgba(43,95,217,.22);stroke:var(--accent);stroke-width:.7}
+  line.eip-hit:hover{stroke:rgba(43,95,217,.5)}
+  .eip-mark{cursor:pointer}
+  .eip-mark.sel circle,.eip-mark.sel rect,.eip-mark.sel line,.eip-mark.sel text{
+    filter:drop-shadow(0 0 2px rgba(43,95,217,1)) drop-shadow(0 0 5px rgba(43,95,217,.6))}
+  #pickbar{position:sticky;top:-10px;z-index:5;background:#eef3fe;border:1px solid #c6d6f7;
+           color:#24417d;border-radius:6px;padding:6px 10px;margin-bottom:9px;font-size:12px;
+           display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #pickbar.armed{background:#fff4e5;border-color:#f0c98a;color:#8a5a00}
+
+  /* 状态条：一行摘要，点 chip 展开对应详情 */
+  #statusbar{background:var(--pane);border:1px solid var(--line);border-radius:7px;
+             padding:7px 10px;margin-bottom:10px;display:flex;gap:7px;
+             align-items:center;flex-wrap:wrap;font-size:12px}
+  #statusbar .title{font-weight:650}
+  .cat{font-weight:650}
+  .cat1{color:#1a7f4b;border-color:#a9d9bf;background:#eefaf3}
+  .cat2{color:#a16207;border-color:#f0c98a;background:#fff6e8}
+  .cat3{color:var(--bad);border-color:#f0b5ba;background:#fdeef0}
+
+  .card{background:var(--pane);border:1px solid var(--line);border-radius:7px;
+        margin-bottom:10px;overflow:hidden}
+  .card>h2,.card>summary{font-size:12.5px;margin:0;padding:8px 12px;background:#f0f2f5;
+           border-bottom:1px solid var(--line);font-weight:650;
+           display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card>summary{cursor:pointer;list-style:none;border-bottom:none}
+  .card[open]>summary{border-bottom:1px solid var(--line)}
+  .card>summary::-webkit-details-marker{display:none}
+  .card>summary::before{content:"▸";color:var(--dim);font-weight:400;margin-right:-4px}
+  .card[open]>summary::before{content:"▾"}
+  .card>summary:hover{background:#e8ecf2}
+  .sum-right{display:flex;gap:5px;align-items:center;margin-left:auto}
+
+  .pt{border-bottom:1px solid var(--line);padding:9px 12px}
+  .pt:last-child{border-bottom:none}
+  .pt.sel{background:#f3f7ff;box-shadow:inset 3px 0 0 var(--accent)}
+  .pt-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .seq{background:var(--bad);color:#fff;min-width:19px;height:19px;border-radius:9px;
+       padding:0 6px;display:grid;place-items:center;font-size:11px;font-weight:700;
+       flex:none;letter-spacing:.2px}
+  .seq.elec{background:var(--elec)}
+  .who{font-weight:600}
+  .addrow{background:#fafbfc;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  .fields{display:grid;grid-template-columns:auto 1fr;gap:5px 9px;
+          margin-top:8px;align-items:center}
+  .fields label{color:var(--dim);font-size:12px;white-space:nowrap}
+  .fields .req::after{content:" *";color:var(--bad)}
+  .miss{border-color:var(--bad)!important;background:#fff6f7}
+  .stage-hd{grid-column:1/-1;font-size:11px;color:var(--dim);margin-top:7px;
+            padding-top:6px;border-top:1px dashed var(--line)}
+  .stage-hd:first-child{margin-top:0;padding-top:0;border-top:none}
+  .later{background:#f7f8fa;color:#8b95a3}
+  .later::placeholder{color:#aab3bf}
+  .row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .issue{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .issue:last-child{border-bottom:none}
+  .issue b{color:var(--bad)}
+  .issue.warn b{color:var(--warn)}
+  .issue.info b{color:var(--dim)}
+  .reason{color:var(--dim);font-size:12px;margin-top:5px}
+  .empty{padding:14px 12px;color:var(--dim)}
+  #status{font-size:12px;color:var(--dim);min-width:60px}
+  #settingsMenu{position:relative}
+  #settingsMenu summary{cursor:pointer;list-style:none}
+  #settingsMenu summary::-webkit-details-marker{display:none}
+  #settingsMenu .menu{position:absolute;right:0;top:100%;margin-top:6px;background:var(--pane);
+    border:1px solid var(--line);border-radius:7px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.12);
+    z-index:20;min-width:220px;font-size:12px}
+  #settingsMenu .menu label{display:flex;flex-direction:column;gap:4px;color:var(--dim)}
+</style>
+
+<script>if (window.APP_EMBEDDED) document.addEventListener("DOMContentLoaded", () => document.getElementById("toModeler").hidden = false);</script>
+<header>
+  <h1>能量隔离方案</h1>
+  <a id="toModeler" hidden href="#" onclick="openModule('modeler'); return false" style="font-size:12px;margin-right:8px">← 回到建模</a>
+  <a href="/method" target="_blank" style="font-size:12px">HSG 253 方法论</a>
+  <a href="/help" target="_blank" style="font-size:12px;margin-left:8px">使用说明</a>
+  <button type="button" data-lang-toggle data-no-i18n style="margin-left:8px;font-size:12px">English</button>
+  <span class="dim">图纸</span>
+  <span id="drawingName" class="chip"></span>
+  <label style="cursor:pointer"
+         title="上传 DEXPI / Proteus XML，替换当前图纸；可连同配套 SVG 一起多选（否则出不了标注图）">
+    <span class="chip act">更换…</span>
+    <input type="file" multiple accept=".xml,.svg,application/xml,text/xml,image/svg+xml" hidden
+           onchange="uploadDrawing(this,'replace')">
+  </label>
+  <label style="cursor:pointer"
+         title="载入邻图：按管线号配对跨页连接符，让能量通路跨过图纸边界；可连同配套 SVG 一起多选">
+    <span class="chip act">＋邻图</span>
+    <input type="file" multiple accept=".xml,.svg,application/xml,text/xml,image/svg+xml" hidden
+           onchange="uploadDrawing(this,'link')">
+  </label>
+  <span class="dim">方案</span>
+  <select id="planSel" onchange="onPlanSel(this.value)" title="载入已存方案"></select>
+  <button onclick="savePlan()">保存</button>
+  <button onclick="saveAs()">另存为…</button>
+  <span class="dim">作业类型</span>
+  <select id="workSel" onchange="changeWorkType(this.value)"
+          title="作业类型决定本方案要求的最低隔离等级"></select>
+  <span class="dim">检修范围</span>
+  <span id="scopeChips"></span>
+  <select id="scopeSel" onchange="addScope(this.value)"></select>
+  <span style="flex:1"></span>
+  <span id="status"></span>
+  <button class="primary" onclick="exportAll()">导出图 / 清单 / JSON</button>
+  <details id="settingsMenu">
+    <summary class="chip act" title="不常改的设置">⚙ 设置</summary>
+    <div class="menu">
+      <label>规则集<select id="ruleSel" onchange="changeRules(this.value)"></select></label>
+    </div>
+  </details>
+</header>
+
+<main>
+  <div id="left">
+    <div id="pickbar"></div>
+    <div id="viewport">
+      <div id="canvas"><div class="empty">载入中…</div></div>
+      <div id="viewControls">
+        <button onclick="zoomBy(1.25)" title="放大">＋</button>
+        <button onclick="zoomBy(1/1.25)" title="缩小">－</button>
+        <button onclick="resetView()" title="复位视图">⤢ 复位</button>
+      </div>
+    </div>
+  </div>
+  <div id="right">
+    <div id="statusbar"></div>
+    <div id="editor"></div>
+    <div id="panels"></div>
+  </div>
+</main>
+
+<script>
+let S = null;
+let SEL = null;              // 当前选中的隔离点 point_id；选中时点图纸＝给它指定位置
+const OPEN = new Set();      // 用户手动展开过的详情面板
+const TOUCHED = new Set();   // 用户手动开合过的面板——之后不再被默认状态覆盖
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// --- 载入与渲染 ---------------------------------------------------------
+
+async function load(){
+  const keep = document.getElementById("right").scrollTop;
+  S = await (await fetch("/api/state")).json();
+  document.getElementById("canvas").innerHTML = await (await fetch("/api/svg")).text();
+  applyView();     // 保留当前缩放/平移——每次编辑都重置视角会让人找不着北
+  renderHeader();
+  renderStatusBar();
+  renderEditor();
+  renderPanels();
+  applySelection();
+  document.getElementById("right").scrollTop = keep;   // 编辑到一半不该被弹回顶部
+}
+
+function renderHeader(){
+  const p = S.plan;
+  document.getElementById("drawingName").textContent =
+    (S.drawing_name || p.source_drawings[0].drawing_no)
+    + (S.linked_drawings?.length ? ` ＋${S.linked_drawings.join("、")}` : "");
+  document.getElementById("ruleSel").innerHTML = S.rule_sets.map(r =>
+    `<option value="${esc(r.file)}" ${r.file === S.rule_set_file ? "selected" : ""}>${
+      esc(r.id)}${r.draft ? " · 草案" : ""}</option>`).join("");
+  document.getElementById("workSel").innerHTML =
+    `<option value="" ${p.work_type ? "" : "selected"}>请选择</option>` +
+    Object.entries(p.work_types_available || {}).map(([k, v]) =>
+      `<option value="${esc(k)}" ${k === p.work_type ? "selected" : ""}>${
+        esc(v.label)}</option>`).join("");
+  // 检修范围可以是多台设备（一次检修常连着泵和它的过滤器）：
+  // 已选的做成可移除的 chip，下拉只用来添加
+  const picked = S.scope_tags || [];
+  document.getElementById("scopeChips").innerHTML = picked.map(t =>
+    `<span class="chip" style="margin-right:4px">${esc(t)}${picked.length > 1
+      ? ` <a href="#" onclick="removeScope('${esc(t)}');return false"
+             style="color:var(--bad);text-decoration:none">×</a>` : ""}</span>`).join("");
+  document.getElementById("scopeSel").innerHTML =
+    `<option value="">＋ 添加设备</option>`
+    + S.scope_choices.filter(c => !picked.includes(c.tag)).map(c =>
+        `<option value="${esc(c.tag)}">${esc(c.label)}</option>`).join("");
+  document.getElementById("planSel").innerHTML =
+    `<option value="">${S.plan_name ? esc(S.plan_name) : "未命名（未保存）"}</option>`
+    + S.saved_plans.filter(x => x.name !== S.plan_name).map(x =>
+        `<option value="${esc(x.name)}">载入：${esc(x.name)}（${x.points} 点）</option>`).join("");
+}
+
+// 阻断项数。顶部徽标和"阻断项与校验"面板必须是同一个数：点开徽标看到几行，徽标就写几。
+// 缺必填项按隔离点合并成一行，所以按点数，不按字段数。总览页用同一算法。
+function countBlockers(p){
+  const missing = new Set();
+  let others = 0;
+  for(const v of p.validation){
+    if(v.severity !== "blocking") continue;
+    if(/缺少必填项/.test(v.detail)) missing.add(v.point_id);
+    else others++;
+  }
+  return p.unresolved_issues.length + missing.size + others
+       + (p.completeness.topology_issues || []).length;
+}
+
+function renderStatusBar(){
+  const p = S.plan;
+  const warn = p.validation.filter(v => v.severity === "warning").length;
+  const nBlock = countBlockers(p);
+  // 只把"本来就通向检修范围"的边界算进覆盖率。本就不通的也标 covered，
+  // 混在一起会让"8/8 已切断"看起来像做了 8 处隔离。
+  const real = p.boundary_analysis.filter(b => b.originally_connected);
+  const cov = real.filter(b => b.covered).length;
+  const blind = p.boundary_analysis.filter(b => !b.in_graph).length;
+  const c = p.plan_confidence;
+  const cls = {high:"ok", medium:"warn", low:"bad"}[c.level] || "";
+  const chip = (txt, kind, key, title) =>
+    `<span class="chip ${kind} ${key?"act":""}" ${key?`onclick="openPanel('${key}')"`:""}
+       ${title?`title="${esc(title)}"`:""}>${txt}</span>`;
+
+  document.getElementById("statusbar").innerHTML =
+    `<span class="title">${esc(p.title || "未命名方案")}</span>`
+    + `<span class="dim">${esc(p.source_drawings[0].drawing_no)} · ${esc(p.rule_set)}</span>`
+    + `<span style="flex:1"></span>`
+    + chip(nBlock ? `⛔ ${nBlock} 阻断` : "✓ 无阻断项", nBlock ? "bad" : "ok", "issues")
+    + (warn ? chip(`⚠ ${warn} 警告`, "warn", "issues") : "")
+    + chip(`边界 ${cov}/${real.length} 已切断`,
+           cov === real.length ? "ok" : "bad", "boundaries")
+    + (blind ? chip(`${blind} 处无连接信息`, "warn", "gaps",
+                    "该能量源在本图上没有任何连接信息，属于盲区，不等于无需隔离") : "")
+    + (() => {
+        // HSG 的用法是先按作业风险定最低等级，再看方案够不够——
+        // 只报"落到哪级"而不报"要求哪级"，等于把标准用反了
+        const r = p.category_requirement || {};
+        const act = p.weakest_category;
+        if(!act) return "";
+        const badge = chip(`隔离等级 ${esc(act.roman)}`,
+                           `cat cat${act.rank}`, null, "全方案取最弱的一条边界");
+        if(r.meets_requirement === false)
+          return badge + chip(`⛔ 低于${esc(r.work_type_label)}要求的 ${
+            esc(r.required_category.roman)} 级`, "bad", "issues", r.basis);
+        if(r.meets_requirement === true)
+          return badge + chip(`满足 ${esc(r.required_category.roman)} 级要求`, "ok",
+                              null, `${r.work_type_label}：${r.basis}`);
+        return badge;
+      })()
+    + chip(`计算完备度 ${esc(c.level)}`, cls, "gaps",
+           c.reasons.join("；") || "本图范围内算得清楚")
+    + chip(`规则集 ${p.rule_set_status.maturity === "draft" ? "草案" : "已校对"}`,
+           p.rule_set_status.maturity === "draft" ? "warn" : "ok", null,
+           p.rule_set_status.note)
+    + (p.completeness.execution_pending_count
+        ? chip(`待作业时填 ${p.completeness.execution_pending_count}`, "", null,
+               "执行阶段字段由属地或作业单位在作业时填写，不阻断本方案") : "")
+    + (S.cross_page?.unmatched
+        ? chip(`跨页 ${S.cross_page.matched} 配对 / ${S.cross_page.unmatched} 未配`,
+               "warn", "gaps",
+               "未配对的跨页符是能量通路的断点：另一端连向什么，工具看不到。"
+               + "用「＋邻图」载入对应图纸")
+        : S.cross_page?.matched
+          ? chip(`跨页 ${S.cross_page.matched} 处已接通`, "ok", "gaps") : "")
+    + (p.completeness.topology_trustworthy === false
+        ? chip("⛔ 拓扑不可信", "bad", "issues",
+               (p.completeness.topology_issues || []).map(i => i.detail).join("；"))
+        : "")
+    + (() => {
+        // 之前不管勾没勾都写"未经现场核实"，勾完还在吓人。改成按实际勾选状态显示
+        const pts = p.isolation_points;
+        if(!pts.length) return "";
+        const unverified = pts.filter(x => !x.field_verified).length;
+        return unverified
+          ? chip(`${unverified}/${pts.length} 未经现场核实`, "warn", null,
+                 "本方案未经现场核实，不可作为隔离证书使用")
+          : chip("现场已核实", "ok", null, "全部隔离点已勾选核实，仍须按票执行");
+      })();
+}
+
+// --- 编辑区（主角）-----------------------------------------------------
+
+function renderEditor(){
+  const p = S.plan;
+  document.getElementById("editor").innerHTML =
+    `<div class="card"><h2>隔离点<span class="sum-right">
+        <span class="chip">${p.isolation_points.length} 个</span></span></h2>
+      ${p.isolation_points.length
+        ? p.isolation_points.map(pointRow).join("")
+        : `<div class="empty">还没有隔离点。<b>点左侧图纸上的对象</b>落第一个点，
+             点<b>管段</b>则落盲板类措施。</div>`}
+      ${addRow()}
+    </div>`
+    + releaseCard(p);
+}
+
+// 隔离到位 = 切断 + 证实无能量。上面那张卡管切断，这张管证实。
+function releaseCard(p){
+  const steps = p.energy_release?.steps || [];
+  if(!steps.length) return "";
+  const done = steps.filter(s => s.design_complete).length;
+  return `<div class="card"><h2>能量释放确认<span class="sum-right">
+      <span class="chip ${done === steps.length ? "ok" : "bad"}">${done}/${steps.length} 编制完成</span>
+    </span></h2>
+    <div class="issue info">${esc(p.energy_release.note)}</div>
+    ${steps.map(releaseStep).join("")}</div>`;
+}
+
+function releaseStep(s){
+  const stages = S.plan.field_stages || {};
+  const order = Object.keys(stages).length ? Object.keys(stages) : ["design"];
+  const fields = order.map(st => {
+    const group = s.fields.filter(f => (f.stage || "design") === st);
+    if(!group.length) return "";
+    const blocks = stages[st] ? stages[st].blocking !== false : true;
+    const head = Object.keys(stages).length > 1
+      ? `<div class="stage-hd">${esc(stages[st]?.label || st)}${
+          blocks ? "" : " · 留空不阻断方案"}</div>` : "";
+    return head + group.map(f => {
+      const v = s.detail[f.key] ?? f.default ?? "";
+      const missing = f.required && (v === "" || v === null);
+      const cls = missing ? (blocks ? "miss" : "later") : "";
+      const common = `data-field-key="${esc(f.key)}" data-req="${f.required && blocks ? 1 : 0}"
+                      onchange="setRelease('${s.id}','${f.key}',this.value,this)"
+                      class="${cls}"${(!blocks && missing) ? ' placeholder="待作业时填写"' : ""}`;
+      const input = f.type === "select"
+        ? `<select ${common}><option value=""></option>${
+            (f.options || []).map(o => `<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`
+        : `<input type="text" value="${esc(v)}" ${v !== "" && v === f.default ? "data-i18n-value" : ""} ${common}>`;
+      return `<label class="${f.required && blocks ? 'req' : ''}">${esc(f.label)}</label>${input}`;
+    }).join("");
+  }).join("");
+
+  return `<div class="pt">
+    <div class="pt-head">
+      <span class="chip ${s.design_complete ? "ok" : "bad"}">${
+        s.design_complete ? "✓" : "缺"}</span>
+      <span class="who">${esc(s.label)}</span>
+    </div>
+    <div class="reason">依据：${esc(s.basis)}</div>
+    <div class="fields">${fields}</div>
+  </div>`;
+}
+
+async function setRelease(step_id, key, value, el){
+  // 和填隔离点明细一样走轻量路径：不重建编辑区，光标不会被弹走
+  const step = S.plan.energy_release.steps.find(s => s.id === step_id);
+  step.detail[key] = value;
+  if(el) el.classList.toggle("miss", el.dataset.req === "1" && !String(value).trim());
+  await fetch("/api/release", {method:"POST", ...J({step_id, key, value})});
+  S = await (await fetch("/api/state")).json();
+  renderStatusBar();
+  renderPanels();
+}
+
+function addRow(){
+  const cats = S.plan.isolation_categories || {};
+  const groups = {};
+  for(const m of S.rules.methods) (groups[m.category || "_"] ??= []).push(m);
+  const keys = Object.keys(cats).sort((a,b) => cats[a].rank - cats[b].rank)
+                 .filter(k => groups[k]).concat(groups._ ? ["_"] : []);
+  const opt = m => `<option value="${m.id}">${esc(m.label)}${
+    m.placement === "manual" ? "（不落图）" : ""}</option>`;
+  const body = keys.length
+    ? keys.map(k => `<optgroup label="${k === "_" ? "其他"
+        : esc(cats[k].roman + " " + cats[k].label)}">${groups[k].map(opt).join("")}</optgroup>`).join("")
+    : S.rules.methods.map(opt).join("");
+  return `<div class="pt addrow"><span class="dim">图上点选之外，也可手动加点</span>
+    <select onchange="if(this.value){addPoint(this.value);this.value=''}">
+      <option value="">— 选择措施 —</option>${body}
+    </select>
+    <span class="dim" style="font-size:11px">电气隔离等不落在图上的措施从这里加</span>
+  </div>`;
+}
+
+function methodSpec(id){
+  const m = S.rules.methods.find(x => x.id === id);
+  if(!m) return m;
+  // 共用字段（实施人/验证人）追加到每种措施上，保证清单里始终成列
+  const own = new Set(m.fields.map(f => f.key));
+  const extra = (S.rules.common_execution_fields || []).filter(f => !own.has(f.key));
+  return {...m, fields: [...m.fields, ...extra]};
+}
+
+function pointRow(pt){
+  const spec = methodSpec(pt.method) || {fields:[]};
+  const where = pt.ref.tag || pt.ref.proteus_id ||
+    (pt.ref.edge ? "（管段）" : "（未指定位置）");
+  const originLabel = {computed:"算法", manual:"人工", computed_overridden:"算法(已改)"}[pt.origin];
+  const cov = {
+    required:       `<span class="chip ok">必需 · 切断 ${pt.required_for.join("、")}</span>`,
+    duplicate:      `<span class="chip warn">与 ${pt.duplicate_of.join("、")} 重复 · 留一即可</span>`,
+    redundant:      `<span class="chip warn">冗余 · 已有其他点覆盖</span>`,
+    ineffective:    `<span class="chip bad">未切断任何边界</span>`,
+    not_applicable: `<span class="chip">不参与工艺覆盖</span>`,
+  }[pt.necessity] || `<span class="chip">—</span>`;
+  const stale = pt.ref_unresolved
+    ? `<span class="chip bad">引用失效 · 图纸中已不存在</span>` : "";
+
+  const placement = spec.placement === "node" ? nodePicker(pt)
+                  : spec.placement === "edge" ? edgePicker(pt) : "";
+
+  const stages = S.plan.field_stages || {};
+  const order = Object.keys(stages).length ? Object.keys(stages) : ["design"];
+  const fields = order.map(st => {
+    const group = spec.fields.filter(f => (f.stage || "design") === st);
+    if(!group.length) return "";
+    const blocks = stages[st] ? stages[st].blocking !== false : true;
+    const head = Object.keys(stages).length > 1
+      ? `<div class="stage-hd">${esc(stages[st]?.label || st)}${
+          blocks ? "" : " · 留空不阻断方案"}</div>` : "";
+    return head + group.map(f => {
+      const v = pt.method_detail[f.key] ?? f.default ?? "";
+      const missing = f.required && (v === "" || v === null);
+      const cls = missing ? (blocks ? "miss" : "later") : "";
+      const ph = (!blocks && missing) ? ' placeholder="待作业时填写"' : "";
+      const common = `data-field-key="${esc(f.key)}" data-req="${f.required && blocks ? 1 : 0}"
+                      onchange="setDetail('${pt.point_id}','${f.key}',this.value,this)"
+                      class="${cls}"${ph}`;
+      const input = f.type === "select"
+        ? `<select ${common}><option value=""></option>${
+            f.options.map(o => `<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`
+        : `<input type="${f.type==='number'?'number':'text'}" value="${esc(v)}" ${v !== "" && v === f.default ? "data-i18n-value" : ""} ${common}>`;
+      return `<label class="${f.required && blocks ? 'req' : ''}">${esc(f.label)}</label>${input}`;
+    }).join("");
+  }).join("");
+
+  return `<div class="pt" data-point-id="${esc(pt.point_id)}"
+       onclick="onPtClick(event,'${pt.point_id}')">
+    <div class="pt-head">
+      <span class="seq ${pt.domain==='electrical'?'elec':''}">${esc(pt.point_id)}</span>
+      <span class="who">${esc(where)}</span>
+      <span class="chip">${esc(pt.component_type||"—")}</span>
+      ${pt.isolation_category ? `<span class="chip cat cat${pt.isolation_category.rank}"
+        title="${esc(pt.isolation_category.degraded_reason
+                     || pt.isolation_category.features)}">${
+        esc(pt.isolation_category.roman)} ${
+        esc(pt.isolation_category.label.split(" ")[0])}${
+        pt.isolation_category.degraded_from ? " ↓" : ""}</span>` : ""}
+      ${pt.required_nodes > 1 ? `<span class="chip ${
+        pt.bound_nodes >= pt.required_nodes ? "ok" : "bad"}"
+        title="${esc(pt.method_label)}需要 ${pt.required_nodes} 台独立阀体">阀 ${
+        pt.bound_nodes}/${pt.required_nodes}</span>` : ""}
+      <span class="chip">${originLabel}</span>
+      ${cov}${stale}
+      <span style="flex:1"></span>
+      <select onchange="setMethod('${pt.point_id}',this.value)">
+        ${S.rules.methods.map(m => `<option value="${m.id}" ${
+          m.id===pt.method?"selected":""}>${esc(m.label)}</option>`).join("")}
+      </select>
+      <button data-suite-only title="回到建模页，定位到这个对象" onclick="showInModeler('${pt.point_id}')">在建模页看</button>
+      <button class="danger" onclick="delPoint('${pt.point_id}')">删除</button>
+    </div>
+    ${placement}
+    <div class="fields">${fields}</div>
+    ${pt.reason ? `<div class="reason">理由：${esc(pt.reason)}</div>` : ""}
+    <div class="row"><label class="dim">
+      <input type="checkbox" ${pt.field_verified?"checked":""}
+        onchange="patch('${pt.point_id}',{field_verified:this.checked})"> 现场已核实</label></div>
+  </div>`;
+}
+
+function showInModeler(pointId){
+  const pt = (S.plan.isolation_points || []).find(p => p.point_id === pointId);
+  const ref = (pt && pt.ref) || {};
+  openModule("modeler", false, {id: ref.proteus_id || null, tag: ref.tag || null});
+}
+
+// 边界切不断，要回图上补阀或盲板：定位到这条边界的能量源，从那里顺着管线看
+function showBoundaryInModeler(boundaryId){
+  const b = (S.plan.boundary_analysis || []).find(x => x.boundary_id === boundaryId);
+  const src = (b && b.energy_source) || {};
+  // 换热器的位号带 [N1+N2] 后缀，图上的位号没有
+  openModule("modeler", false, {id: src.proteus_id || null, tag: (src.tag || "").replace(/\[.*\]$/, "") || null});
+}
+
+function nodePicker(pt){
+  const opts = sel => S.picker.nodes.map(n => `<option value="${n.uuid}" ${
+    n.uuid === sel ? "selected" : ""}>${n.isolatable?"◆":"○"} ${esc(n.label)}</option>`).join("");
+  let html = `<div class="row"><span class="dim">位置</span>
+    <select onchange="patch('${pt.point_id}',{node_uuid:this.value})" style="max-width:320px">
+      <option value="">— 选择图上对象 —</option>${opts(pt.ref.node_uuid)}
+    </select>
+    <span class="dim" style="font-size:11px">或直接点图纸</span></div>`;
+
+  // DBB / 双阀需要两台独立阀体。只绑一台就按 II 级记账，等于把一张球阀
+  // 说成双阀加排放——所以第二台阀必须也绑到图上的对象。
+  const extra = pt.ref.extra_nodes_runtime || [];
+  for(let i = 0; i < pt.required_nodes - 1; i++){
+    html += `<div class="row"><span class="dim">第 ${i + 2} 台阀</span>
+      <select onchange="setExtraNode('${pt.point_id}',${i},this.value)" style="max-width:320px"
+              class="${extra[i] ? "" : "miss"}">
+        <option value="">— 未绑定，本点按单阀计级 —</option>${opts(extra[i])}
+      </select></div>`;
+  }
+  return html;
+}
+
+function setExtraNode(id, index, uuid){
+  const pt = S.plan.isolation_points.find(p => p.point_id === id);
+  const extra = [...(pt.ref.extra_nodes_runtime || [])];
+  extra[index] = uuid;
+  return patch(id, {extra_nodes: extra.filter(Boolean)});
+}
+
+function changeWorkType(work_type){
+  return api("/api/work-type", {method:"POST", ...J({work_type})});
+}
+
+// 管段是无向的，两端顺序不固定；比较一律用排序后的 key。
+// 另外 picker.edges 的值是运行时 uuid 对，pt.ref.edge 是持久化用的 proteus_id 对，
+// 两者不是一个坐标系，必须跟 edge_runtime 比，否则已选管段会显示成"未选择"。
+const edgeKey = e => [...e].sort().join("|");
+
+function edgePicker(pt){
+  const cur = pt.ref.edge_runtime ? edgeKey(pt.ref.edge_runtime) : "";
+  return `<div class="row"><span class="dim">管段</span>
+    <select onchange="patch('${pt.point_id}',{edge:this.value?this.value.split('|'):null})"
+            style="max-width:320px">
+      <option value="">— 选择管段 —</option>
+      ${S.picker.edges.map(e => `<option value="${esc(e.edge.join("|"))}" ${
+        edgeKey(e.edge)===cur?"selected":""}>${esc(e.label)}</option>`).join("")}
+    </select>
+    <span class="dim" style="font-size:11px">或直接点图纸</span></div>`;
+}
+
+// --- 详情面板（默认折叠，按需展开）-------------------------------------
+
+function isOpen(key, dflt){ return TOUCHED.has(key) ? OPEN.has(key) : dflt; }
+
+function onToggle(el, key){
+  TOUCHED.add(key);
+  OPEN[el.open ? "add" : "delete"](key);
+}
+
+function openPanel(key){
+  TOUCHED.add(key); OPEN.add(key);
+  renderPanels();
+  document.querySelector(`#panels [data-key="${key}"]`)
+    ?.scrollIntoView({block:"start", behavior:"smooth"});
+}
+
+function panel(key, title, badges, body, dflt){
+  return `<details class="card" data-key="${key}" ${isOpen(key, dflt) ? "open" : ""}
+       ontoggle="onToggle(this,'${key}')">
+    <summary>${title}<span class="sum-right">${badges}</span></summary>${body}</details>`;
+}
+
+function renderPanels(){
+  const p = S.plan;
+  document.getElementById("panels").innerHTML =
+    loadWarnPanel(p) + issuesPanel(p) + boundaryPanel(p) + altPanel(p)
+    + permitPanel(p) + gapsPanel(p);
+}
+
+function loadWarnPanel(p){
+  if(!p.load_warnings?.length) return "";
+  // 改动没碰到方案依据的对象时只是提醒；有阻断才默认展开
+  const blocking = p.load_warnings.some(w => w.severity === "blocking");
+  return panel("loadwarn", "图纸变更告警",
+    `<span class="chip ${blocking ? "bad" : "warn"}">${p.load_warnings.length}</span>`,
+    p.load_warnings.map(w =>
+      `<div class="issue"><b>${esc(w.kind)}</b> ${esc(w.detail)}</div>`).join(""),
+    blocking);
+}
+
+function issuesPanel(p){
+  // 必填项缺失按点收拢成一行，避免刷屏
+  const missing = {}, others = [];
+  let pending = 0;
+  for(const v of p.validation){
+    if(v.severity === "info" && v.stage === "execution"){ pending++; continue; }
+    if(v.severity === "blocking" && /缺少必填项/.test(v.detail))
+      (missing[v.point_id] ??= []).push(v.detail.replace(/^缺少必填项「|」$/g, ""));
+    else if(v.severity !== "info") others.push(v);
+  }
+  const missKeys = Object.keys(missing);
+  const nWarn = others.filter(o => o.severity === "warning").length;
+  const nBlock = p.unresolved_issues.length + missKeys.length
+               + others.filter(o => o.severity === "blocking").length;
+
+  const pendingRow = pending
+    ? `<div class="issue info"><b>待作业时填写</b> ${pending} 项执行阶段字段
+        （作业票号、锁具编号、监护人等）由属地或作业单位在作业时填，不阻断本方案</div>` : "";
+
+  // 拓扑不可信时，"没有未覆盖的边界"这句话本身不成立，要顶在最前面说
+  const topoRows = (p.completeness.topology_issues || []).map(i =>
+    `<div class="issue"><b>阻断 拓扑</b> ${esc(i.detail)}</div>`).join("");
+
+  const body = (!nBlock && !others.length && !topoRows)
+    ? `<div class="issue info"><b>通过</b> — 所有能量源边界均已切断，编制阶段必填项完整</div>${pendingRow}`
+    : topoRows + p.unresolved_issues.map(i =>
+        `<div class="issue"><b>阻断 ${esc(i.issue_id)}</b> ${esc(i.detail)}
+          <a data-suite-only href="#" style="margin-left:6px"
+             title="回到建模页，定位到这条边界的能量源，补阀门或盲板"
+             onclick="showBoundaryInModeler('${esc(i.boundary_ref)}'); return false">在建模页看</a></div>`).join("")
+      + missKeys.map(k => `<div class="issue"><b>阻断 ${esc(k)}</b> ${
+          missing[k].length} 项必填未填：${esc(missing[k].join("、"))}</div>`).join("")
+      + others.map(v => `<div class="issue ${v.severity==='warning'?'warn':''}">
+          <b>${v.severity==="blocking"?"阻断":"警告"}${
+            v.point_id?" "+esc(v.point_id):""}</b> ${esc(v.detail)}</div>`).join("")
+      + pendingRow;
+
+  const total = nBlock + (p.completeness.topology_issues || []).length;
+  return panel("issues", "阻断项与校验",
+    (total ? `<span class="chip bad">${total} 阻断</span>`
+           : `<span class="chip ok">设计完备</span>`)
+    + (nWarn ? `<span class="chip warn">${nWarn} 警告</span>` : ""),
+    body, total > 0);   // 有阻断项时默认展开——这是工程师要处理的事
+}
+
+function boundaryPanel(p){
+  const real = p.boundary_analysis.filter(b => b.originally_connected);
+  const cov = real.filter(b => b.covered).length;
+  const body = p.boundary_analysis.map(b => `<div class="issue ${b.covered?'info':''}">
+    <b style="color:${!b.in_graph?'var(--warn)':b.covered?'var(--ok)':'var(--bad)'}">${
+      esc(b.boundary_id)} ${!b.in_graph ? "本图无连接信息"
+        : !b.originally_connected ? "本就不连通" : b.covered ? "已切断" : "未切断"}</b>
+    ${!b.originally_connected
+      ? `<span class="chip ${b.in_graph?'':'warn'}" title="${esc(b.covered_because)}">${
+          b.in_graph ? "非隔离所致" : "盲区"}</span>` : ""}
+    ${esc(b.energy_source.tag)} · ${esc(b.energy_source.source_type)}
+    ${b.energy_source.medium ? ` <span class="chip">介质 ${esc(b.energy_source.medium)}</span>` : ""}
+    ${b.energy_source.line_numbers?.length
+      ? ` <span class="chip">管线 ${esc(b.energy_source.line_numbers.join("、"))}</span>` : ""}
+    ${b.path_count > 1
+      ? ` <span class="chip warn" title="并联通路要条条切断，只堵最短的那条不够">
+           ${b.path_count} 条通路${b.paths_truncated ? "（超上限，未穷举）" : ""}</span>`
+      : ""}
+    ${b.isolatable_by_valves ? ""
+      : (b.blocked_by_control_valves?.length
+          ? ` <span class="chip warn">仅有控制阀 ${esc(b.blocked_by_control_valves.join("、"))}，按规程不可用</span>`
+          : ` <span class="chip warn">无可用隔离阀</span>`)}
+    ${b.isolation_category ? ` <span class="chip cat cat${b.isolation_category.rank}">${
+      esc(b.isolation_category.roman)} 级</span>` : ""}
+    ${b.handled_by.length ? ` <span class="chip ok">必需点 ${b.handled_by.join("、")}</span>` : ""}
+    ${b.cut_by_any.length ? ` <span class="chip">可由 ${b.cut_by_any.join("、")} 单独切断</span>` : ""}
+    ${b.originally_connected ? qraForm(b, p.qra_matrix) : ""}
+  </div>`).join("");
+  return panel("boundaries", "能量源边界",
+    `<span class="chip ${cov===real.length?"ok":"bad"}">${cov}/${real.length} 已切断</span>`
+    + (p.boundary_analysis.length > real.length
+        ? `<span class="chip">另 ${p.boundary_analysis.length - real.length} 条本就不通</span>`
+        : ""), body, false);
+}
+
+// 逐边界的 QRA 基线评估——比"这次作业算哪种类型"精确：按介质危险性类别 ×
+// 释放因子（管径/压力）× 位置因子（人数/拥挤度）查基线表，不是一刀切。
+// 没有 qra_matrix 的规则集（还没按公司文件校对过）不显示这块。
+function qraForm(b, matrix){
+  if(!matrix) return "";
+  const cur = b.qra?.inputs || {};
+  const sel = (key, options, labelFn) => `<select data-req="1"
+      onchange="setBoundaryQra('${b.boundary_id}','${key}',this.value,this)"
+      class="${cur[key] ? "" : "miss"}">
+    <option value=""></option>
+    ${options.map(([k, v]) => `<option value="${esc(k)}" ${
+      cur[key]===k?"selected":""}>${esc(labelFn ? labelFn(k, v) : k)}</option>`).join("")}
+  </select>`;
+
+  const substanceOpts = Object.entries(matrix.substance_categories);
+  const lineOpts = matrix.release_factor_table.line_size_buckets.map(k => [k, k]);
+  const pressureOpts = matrix.release_factor_table.pressure_buckets.map(k => [k, k]);
+  const locationOpts = Object.entries(matrix.location_factors);
+
+  const result = b.qra;
+  let resultChip = "";
+  if(result?.resolved){
+    const cls = result.needs_review ? "warn" : result.meets_requirement === false ? "bad"
+               : result.meets_requirement === true ? "ok" : "";
+    resultChip = `<span class="chip ${cls}" title="${esc(result.note || result.detail || "")}">
+      基线 ${esc(result.code)} · ${esc(result.label)}${
+      result.needs_review ? "（需复核）"
+        : result.meets_requirement === false ? "（未满足）"
+        : result.meets_requirement === true ? "（已满足）" : ""}</span>`;
+  } else if(result && !result.resolved){
+    resultChip = `<span class="chip warn">${esc(result.detail)}</span>`;
+  }
+
+  return `<div class="row" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)">
+    <span class="dim" style="font-size:11px" title="HSG 253 附录 6 选择工具">基线评估：</span>
+    ${sel("substance_category", substanceOpts, (k, v) => `${k}. ${v.label}`)}
+    ${sel("substance_category_2", substanceOpts, (k, v) => `第二类 ${k}. ${v.label}`).replace(' class="miss"', "")}
+    ${sel("line_size_bucket", lineOpts)}
+    ${sel("pressure_bucket", pressureOpts)}
+    ${sel("location_factor", locationOpts, (k, v) => `${k}（${v}）`)}
+    ${resultChip}
+  </div>
+  ${result?.needs_review ? `<div class="row">
+    <input type="text" placeholder="复核结论（风险可接受的理由，或已采取的风险削减措施）"
+      value="${esc(cur.review_note || "")}" style="flex:1;min-width:260px"
+      class="${(cur.review_note||"").trim() ? "" : "miss"}"
+      onchange="setBoundaryQra('${b.boundary_id}','review_note',this.value,this)"></div>` : ""}
+  ${result?.meets_requirement === false ? `<div class="row">
+    <span class="dim" style="font-size:11px" title="HSG 253 第 128–130 段">低于基线（variation）：</span>
+    <input type="text" placeholder="风险评估结论" value="${esc(cur.variation_reason || "")}"
+      style="flex:1;min-width:200px"
+      onchange="setBoundaryQra('${b.boundary_id}','variation_reason',this.value,this)">
+    <input type="text" placeholder="批准人（须独立于方案提出者）" value="${esc(cur.variation_approved_by || "")}"
+      onchange="setBoundaryQra('${b.boundary_id}','variation_approved_by',this.value,this)"></div>` : ""}`;
+}
+
+async function setBoundaryQra(boundary_id, key, value, el){
+  const p = S.plan;
+  const b = p.boundary_analysis.find(x => x.boundary_id === boundary_id);
+  (b.qra ??= {inputs: {}}).inputs[key] = value;
+  if(el) el.classList.toggle("miss", !String(value).trim());
+  await fetch("/api/boundary-qra", {method:"POST", ...J({boundary_id, key, value})});
+  S = await (await fetch("/api/state")).json();
+  renderStatusBar();
+  renderPanels();
+}
+
+function altPanel(p){
+  const alts = p.alternative_plans;
+  const note = `<div class="issue info">${esc(p.alternative_plans_note)}</div>`;
+  const body = alts.length < 2 ? note
+    : alts.map(a => `<div class="issue"><b>方案 ${a.index + 1}</b>（${a.point_count} 个隔离点）
+        ${esc(a.points.map(x => x.tag || x.proteus_id).join("、"))}
+        <button style="float:right" onclick="adopt(${a.index})">采用</button>
+      </div>`).join("") + note;
+  return panel("alts", "备选方案",
+    `<span class="chip">${alts.length} 个</span>`, body, false);
+}
+
+function permitPanel(p){
+  if(!p.required_permits?.length) return "";
+  return panel("permits", "还需单独办理的作业票",
+    `<span class="chip warn">${p.required_permits.length}</span>`,
+    p.required_permits.map(x => `<div class="issue warn"><b>${esc(x.permit)}</b>
+      涉及隔离点 ${esc(x.point_ids.join("、"))}${x.note ? "。" + esc(x.note) : ""}</div>`).join("")
+    + `<div class="issue info">隔离方案本身不是作业票，不能替代它。</div>`,
+    false);
+}
+
+function gapsPanel(p){
+  const hot = p.known_gaps.filter(g => g.domain === "classification").length;
+  return panel("gaps", "已知盲区",
+    `<span class="chip ${hot?"warn":""}">${p.known_gaps.length}</span>`,
+    p.known_gaps.map(g => `<div class="issue ${g.domain==="classification"?"warn":"info"}">
+      <b>${esc(g.domain)}</b> ${esc(g.detail)}</div>`).join(""), false);
+}
+
+// --- 图上点选 -----------------------------------------------------------
+// 两种模式：没选中点时，点图＝在那儿新加一个点；选中了点时，点图＝给它指定位置。
+// 工艺工程师找阀是在图上找，不是在几百项的下拉框里按 ID 找。
+
+function methodLabel(id){
+  const m = S.rules.methods.find(x => x.id === id);
+  return m ? m.label : id;
+}
+
+function placementOf(pointId){
+  const pt = S.plan.isolation_points.find(p => p.point_id === pointId);
+  const m = pt && S.rules.methods.find(x => x.id === pt.method);
+  return m ? m.placement : null;
+}
+
+function findPointAt(ref){
+  return S.plan.isolation_points.find(p => ref.node_uuid
+    ? p.ref.node_uuid === ref.node_uuid
+    : p.ref.edge_runtime && edgeKey(p.ref.edge_runtime) === edgeKey(ref.edge));
+}
+
+function selectPoint(id){ SEL = (SEL === id) ? null : id; applySelection(); }
+function clearSel(){ if(SEL){ SEL = null; applySelection(); } }
+
+function onPtClick(ev, id){
+  if(ev.target.closest("input,select,button,label")) return;   // 别抢输入控件
+  selectPoint(id);
+  if(SEL === id) centerOnPoint(id);   // 从右侧卡片选中时，画布滚到对应标记
+}
+
+function applySelection(){
+  if(SEL && !S.plan.isolation_points.some(p => p.point_id === SEL)) SEL = null;
+  document.querySelectorAll("#canvas .eip-mark").forEach(g =>
+    g.classList.toggle("sel", g.dataset.pointId === SEL));
+  document.querySelectorAll("#right .pt").forEach(el =>
+    el.classList.toggle("sel", el.dataset.pointId === SEL));
+  renderPickBar();
+}
+
+function renderPickBar(){
+  const bar = document.getElementById("pickbar");
+  if(SEL){
+    const pl = placementOf(SEL);
+    bar.className = "armed";
+    bar.innerHTML = (pl === "manual"
+      ? `已选中 <b>${esc(SEL)}</b> · 该措施不落在图上（如电气隔离），只进清单`
+      : `已选中 <b>${esc(SEL)}</b> · 点击图纸上的${
+          pl === "edge" ? "管段" : "对象"}即可改到那个位置`)
+      + `<span style="flex:1"></span><button onclick="clearSel()">取消 (Esc)</button>`;
+  } else {
+    bar.className = "";
+    bar.innerHTML = `点图纸上的<b>对象</b>加隔离点（默认 ${esc(methodLabel(S.defaults.node))}）
+      · 点<b>管段</b>加 ${esc(methodLabel(S.defaults.edge))}
+      · 点已有标记或右侧卡片可选中它`;
+  }
+}
+
+async function onCanvasClick(ev){
+  if(dragMoved){ dragMoved = false; return; }   // 刚拖完不该当成点图加点
+  const hit = ev.target.closest(".eip-hit");
+  if(!hit){
+    const mark = ev.target.closest(".eip-mark");
+    if(mark) selectPoint(mark.dataset.pointId); else clearSel();
+    return;
+  }
+  const isEdge = hit.dataset.kind === "edge";
+  const ref = isEdge ? {edge: hit.dataset.edge.split("|")}
+                     : {node_uuid: hit.dataset.uuid};
+  if(SEL){
+    const pl = placementOf(SEL);
+    if(pl !== (isEdge ? "edge" : "node")){
+      flash(`${SEL} 的措施要落在${pl === "edge" ? "管段" : pl === "node" ? "图上对象" : "图外"}，`
+            + "先改措施或取消选中");
+      return;
+    }
+    await patch(SEL, ref);
+    return;
+  }
+  const exist = findPointAt(ref);
+  if(exist){ selectPoint(exist.point_id); return; }
+  await addPointAt(isEdge ? S.defaults.edge : S.defaults.node, ref);
+}
+
+async function addPointAt(method, ref){
+  const r = await api("/api/point",
+    {method:"POST", ...J({method, origin:"manual", method_detail:{}, ...ref})});
+  const d = await r.json().catch(() => ({}));
+  if(d.point_id){
+    SEL = d.point_id;
+    applySelection();
+    document.querySelector(`#right .pt[data-point-id="${CSS.escape(d.point_id)}"]`)
+      ?.scrollIntoView({block:"nearest", behavior:"smooth"});
+  }
+}
+
+function flash(msg){
+  const s = document.getElementById("status");
+  s.textContent = msg;
+  setTimeout(() => { if(s.textContent === msg) s.textContent = ""; }, 2800);
+}
+
+// --- 画布缩放/平移 -------------------------------------------------------
+// P&ID 是大图，塞满整个左栏又不能缩放平移时，小管件根本点不准。
+// 缩放/平移只是给 <svg> 元素叠一层 CSS transform，不改 SVG 内部坐标，
+// 所以热区、标记、命中判定完全不受影响——拖拽只是"看起来挪了"。
+let view = {x: 0, y: 0, scale: 1};
+let drag = null;          // {startX, startY, vx, vy}
+let dragMoved = false;    // 本次按下是否真的拖动过——拖完不该再触发点图加点
+
+function applyView(){
+  const svg = document.querySelector("#canvas svg");
+  if(svg) svg.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.scale})`;
+}
+
+function resetView(){ view = {x: 0, y: 0, scale: 1}; applyView(); }
+
+function zoomBy(factor, cx, cy){
+  const vp = document.getElementById("viewport").getBoundingClientRect();
+  cx ??= vp.width / 2; cy ??= vp.height / 2;
+  const next = Math.min(8, Math.max(0.5, view.scale * factor));
+  // 以 (cx, cy) 为锚点缩放，那一点在屏幕上的位置不动——不然放大后画面会"跑掉"
+  view.x = cx - (cx - view.x) * (next / view.scale);
+  view.y = cy - (cy - view.y) * (next / view.scale);
+  view.scale = next;
+  applyView();
+}
+
+function centerOnPoint(id){
+  const canvas = document.getElementById("canvas");
+  const mark = canvas.querySelector(`.eip-mark[data-point-id="${CSS.escape(id)}"]`);
+  if(!mark) return;
+  if(view.scale < 1.4) zoomBy(1.6 / view.scale);   // 太小看不清，先放大一点
+  const mRect = mark.getBoundingClientRect();
+  const vRect = document.getElementById("viewport").getBoundingClientRect();
+  view.x += (vRect.left + vRect.width / 2) - (mRect.left + mRect.width / 2);
+  view.y += (vRect.top + vRect.height / 2) - (mRect.top + mRect.height / 2);
+  applyView();
+}
+
+(() => {
+  const viewport = document.getElementById("viewport");
+  const canvas = document.getElementById("canvas");
+
+  viewport.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const r = viewport.getBoundingClientRect();
+    zoomBy(ev.deltaY < 0 ? 1.12 : 1 / 1.12, ev.clientX - r.left, ev.clientY - r.top);
+  }, {passive: false});
+
+  canvas.addEventListener("mousedown", ev => {
+    if(ev.button !== 0) return;
+    drag = {startX: ev.clientX, startY: ev.clientY, vx: view.x, vy: view.y};
+    dragMoved = false;
+  });
+  window.addEventListener("mousemove", ev => {
+    if(!drag) return;
+    const dx = ev.clientX - drag.startX, dy = ev.clientY - drag.startY;
+    if(Math.abs(dx) > 3 || Math.abs(dy) > 3){
+      dragMoved = true;
+      canvas.classList.add("grabbing");
+      view.x = drag.vx + dx; view.y = drag.vy + dy;
+      applyView();
+    }
+  });
+  window.addEventListener("mouseup", () => { drag = null; canvas.classList.remove("grabbing"); });
+})();
+
+// --- 操作 ---------------------------------------------------------------
+
+async function api(url, opts){
+  const s = document.getElementById("status");
+  s.textContent = "重算中…";
+  const r = await fetch(url, opts);
+  await load();
+  s.textContent = "已重算覆盖";
+  setTimeout(() => { if(s.textContent === "已重算覆盖") s.textContent = ""; }, 1600);
+  return r;
+}
+const J = body => ({headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+
+function patch(id, changes){ return api(`/api/point/${id}`, {method:"PATCH", ...J(changes)}); }
+function setMethod(id, m){ return patch(id, {method:m}); }
+
+async function setDetail(id, key, val, el){
+  // 填明细不改变覆盖（覆盖只取决于措施类型和位置），所以不重建编辑区——
+  // 否则每填一个字段光标都会被弹走、滚动条跳回顶部，一张表根本填不完。
+  const pt = S.plan.isolation_points.find(p => p.point_id === id);
+  pt.method_detail[key] = val;
+  if(el) el.classList.toggle("miss", el.dataset.req === "1" && !String(val).trim());
+  await fetch(`/api/point/${id}`, {method:"PATCH", ...J({method_detail: pt.method_detail})});
+  S = await (await fetch("/api/state")).json();   // 只刷新状态条与详情，编辑区原样留着
+  renderStatusBar();
+  renderPanels();
+}
+
+function delPoint(id){
+  if(!confirm(`删除隔离点 ${id}？`)) return;
+  return api(`/api/point/${id}`, {method:"DELETE"});
+}
+
+function addPoint(method){
+  return api("/api/point", {method:"POST", ...J({method, origin:"manual", method_detail:{}})});
+}
+
+function scrapWarning(what){
+  const n = S.plan.isolation_points.length;
+  return n ? `${what}会按新条件重新生成方案，当前 ${n} 个隔离点和已填内容都会丢失。\n`
+             + `要保留请先「另存为」。确定继续吗？` : null;
+}
+
+function changeRules(file){
+  const w = scrapWarning("换规则集");
+  if(w && !confirm(w)){ document.getElementById("ruleSel").value = S.rule_set_file; return; }
+  return api("/api/rules", {method:"POST", ...J({file})});
+}
+
+function setScope(tags, what){
+  const w = scrapWarning(what);
+  if(w && !confirm(w)){ renderHeader(); return; }   // 取消时把下拉/chip 还原
+  return api("/api/scope", {method:"POST", ...J({tags})});
+}
+
+function addScope(tag){
+  if(!tag) return;
+  return setScope([...(S.scope_tags || []), tag], "改检修范围");
+}
+
+function removeScope(tag){
+  const left = (S.scope_tags || []).filter(t => t !== tag);
+  if(!left.length){ flash("检修范围不能为空"); return; }
+  return setScope(left, "改检修范围");
+}
+
+function adopt(i){
+  if(!confirm(`采用备选方案 ${i + 1}？算法生成的点会被替换（人工点保留）。`)) return;
+  return api(`/api/adopt/${i}`, {method:"POST"});
+}
+
+async function savePlan(){
+  if(!S.plan_name) return saveAs();
+  await doSave(S.plan_name);
+}
+
+async function saveAs(){
+  const name = prompt("方案名（存到 out/plans/ 下，同名会覆盖）",
+                      S.plan_name || S.plan.title || "未命名方案");
+  if(name === null) return;
+  await doSave(name);
+}
+
+async function doSave(name){
+  const r = await (await fetch("/api/save", {method:"POST", ...J({name})})).json();
+  if(!r.ok){ alert(r.error); return; }
+  await load();
+  flash(`已保存：${r.name}`);
+}
+
+async function uploadDrawing(input, mode){
+  const files = [...input.files];
+  input.value = "";                       // 让同一批文件能再次触发 change
+  const xml = files.find(f => /\.xml$/i.test(f.name));
+  const svg = files.find(f => /\.svg$/i.test(f.name));
+  if(!xml){ if(files.length) alert("请选中一个 .xml 文件（可以和配套的 .svg 一起多选）"); return; }
+  // 载入邻图只是把拓扑接大，当前方案不会丢，所以不必确认
+  if(mode === "replace"){
+    const w = scrapWarning("换图纸");
+    if(w && !confirm(w)) return;
+  }
+  document.getElementById("status").textContent = "解析图纸中…";
+  const body = new FormData();
+  body.append("file", xml);
+  if(svg) body.append("svg", svg);
+  body.append("mode", mode);
+  const r = await (await fetch("/api/drawing", {method:"POST", body})).json();
+  if(!r.ok){
+    document.getElementById("status").textContent = "";
+    alert(`这张图无法用于隔离计算：\n\n${r.error}`);
+    return;                               // 后端已回退到原图，界面不用动
+  }
+  if(mode === "replace") SEL = null;
+  await load();
+  if(!r.has_svg)
+    flash("已载入，但没有配套 SVG——能算隔离，出不了标注图/PDF（同时选中 .svg 即可补上）");
+  else flash(mode === "link"
+    ? `已接入邻图：跨页符配对 ${r.cross_page_matched} 处、仍未配对 ${r.cross_page_unmatched} 处`
+    : `已载入 ${r.drawing_no}：${r.nodes} 个对象、${r.edges} 条管道边`);
+}
+
+async function onPlanSel(name){
+  if(!name) return;
+  const w = scrapWarning("载入其他方案");
+  if(w && !confirm(w)){ document.getElementById("planSel").value = ""; return; }
+  const r = await (await fetch("/api/load", {method:"POST", ...J({name})})).json();
+  if(!r.ok){ alert(r.error); document.getElementById("planSel").value = ""; return; }
+  SEL = null;
+  await load();
+  flash(r.warnings.length ? `已载入，${r.warnings.length} 条图纸变更告警` : `已载入：${name}`);
+}
+
+async function exportAll(force){
+  document.getElementById("status").textContent = "导出中…";
+  const r = await fetch(`/api/export.zip${force ? "?force=1" : ""}`);
+  if(!r.ok){
+    const err = await r.json().catch(() => ({error: "导出失败"}));
+    document.getElementById("status").textContent = "";
+    if(confirm(err.error + "\n\n仍要导出未完成方案的清单/标注图吗？")) return exportAll(true);
+    return;
+  }
+  // 打成 zip 直接下载——本机跑不用去翻 out/ 目录，换成域名访问也一样能拿到文件
+  const blob = await r.blob();
+  const cd = r.headers.get("Content-Disposition") || "";
+  // 优先取 filename*（UTF-8 编码），否则退回普通 filename——顺序反了会拿到被换成
+  // 下划线的 ASCII 版本，中文文件名就没了
+  const name = /filename\*=(?:UTF-8'')?"?([^;"]+)/.exec(cd)?.[1]
+            || /filename="?([^;"]+)"?/.exec(cd)?.[1] || "隔离方案.zip";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = decodeURIComponent(name);
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  flash(`已下载 ${decodeURIComponent(name)}`);
+}
+
+document.getElementById("canvas").addEventListener("click", onCanvasClick);
+document.addEventListener("keydown", ev => { if(ev.key === "Escape") clearSel(); });
+document.addEventListener("click", ev => {
+  const menu = document.getElementById("settingsMenu");
+  if(menu.open && !menu.contains(ev.target)) menu.open = false;
+});
+load();
+</script>

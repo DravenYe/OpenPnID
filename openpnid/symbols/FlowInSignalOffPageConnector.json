@@ -1,0 +1,61 @@
+{
+  "key": "FlowInSignalOffPageConnector",
+  "shape": "ARROW_FOR_INLET_OF_SIGNALS_SHAPE",
+  "element": "SignalOffPageConnector",
+  "dexpi_class": "FlowInSignalOffPageConnector",
+  "kind": "off_page",
+  "rdl": "http://sandbox.dexpi.org/rdl/FlowInSignalOffPageConnector",
+  "iso_symbol": null,
+  "label": "信号跨页进入",
+  "role": "instrument",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "SignalConnectorNumber",
+    "SignalConnectorDescription"
+  ],
+  "ports": [],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -7,
+          -1.75
+        ],
+        [
+          -7,
+          1.75
+        ],
+        [
+          -3.5,
+          1.75
+        ],
+        [
+          -3.5,
+          3.5
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -3.5,
+          -3.5
+        ],
+        [
+          -3.5,
+          -1.75
+        ],
+        [
+          -7,
+          -1.75
+        ]
+      ],
+      "width": 0.2
+    }
+  ],
+  "piped": false,
+  "rdl_verified": true,
+  "source": "OpenPnID 自绘。DEXPI Specification 2.0 p.293 对 SignalOffPageConnector 只说 'Graphically, it is usually represented as an arrow'，官方参考图（TrainingTestCases）里没有对应的 ShapeCatalogue 条目。因此几何照 FlowInPipeOffPageConnector 的箭头轮廓按 0.7 倍画——同为箭头是规范要求，画小一号是本工具的判断，为的是同一张图上信号连接器和管道连接器不会读成同一个东西。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

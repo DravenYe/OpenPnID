@@ -1,0 +1,77 @@
+{
+  "key": "MassFlowMeasuringElement",
+  "shape": "CORIOLIS_METER_SHAPE",
+  "element": "PipingComponent",
+  "dexpi_class": "MassFlowMeasuringElement",
+  "kind": "piping_component",
+  "rdl": "http://sandbox.dexpi.org/rdl/MassFlowMeasuringElement",
+  "iso_symbol": null,
+  "label": "质量流量计（科氏力）",
+  "role": "instrument",
+  "scale": 1.0,
+  "datasheet": [
+    "Ident",
+    "Service",
+    "Size",
+    "Loop",
+    "Range",
+    "PipingClass"
+  ],
+  "ports": [
+    {
+      "name": "in",
+      "side": "west",
+      "dx": -3.75,
+      "dy": 0
+    },
+    {
+      "name": "out",
+      "side": "east",
+      "dx": 3.75,
+      "dy": 0
+    }
+  ],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -3.75,
+          0
+        ],
+        [
+          -3.75,
+          -2.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          3.75,
+          0
+        ],
+        [
+          3.75,
+          -2.5
+        ]
+      ],
+      "width": 0.25
+    },
+    {
+      "type": "arc",
+      "center": [
+        0,
+        -2.5
+      ],
+      "radius": 3.75,
+      "start": 180,
+      "end": 360,
+      "width": 0.25
+    }
+  ],
+  "rdl_verified": true,
+  "source": "OpenPnID。几何按 ISO 10628 / HG-T 20519 常见画法在 2.5 mm 网格上自绘。 RDL URI 取自 DEXPI Specification 2.0 正文（该类页上印的 RDL 行），这是 DEXPI 自己声明的标识符。"
+}

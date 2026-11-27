@@ -1,0 +1,34 @@
+{
+  "key": "manhole",
+  "shape": "MANHOLE_SHAPE",
+  "element": "Nozzle",
+  "dexpi_class": null,
+  "kind": "annotation",
+  "rdl": null,
+  "iso_symbol": "ISO10628:2012-X8159-A",
+  "label": "人孔",
+  "role": "other",
+  "scale": 1.0,
+  "datasheet": [],
+  "ports": [],
+  "geometry": [
+    {
+      "type": "polyline",
+      "points": [[0, 5], [10, 5], [10, 7.5]],
+      "width": 0.4
+    },
+    {
+      "type": "polyline",
+      "points": [[0, -5], [10, -5], [10, -7.5]],
+      "width": 0.4
+    },
+    {
+      "type": "polyline",
+      "points": [[13.5, 7.5], [13.5, -7.5]],
+      "width": 0.4
+    }
+  ],
+  "piped": true,
+  "rdl_verified": true,
+  "source": "DEXPI C01 reference P&ID (TrainingTestCases), CC BY 4.0, DEXPI e.V."
+}
