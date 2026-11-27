@@ -959,3 +959,13 @@ def test_every_label_in_the_pdf_uses_a_font_with_chinese_in_it():
                              'font-weight="bold">甲醇</text><text y="2">罐</text></svg>')
     assert "Arial" not in out and "font-weight" not in out
     assert out.count(f'font-family="{render.CJK_FONT}"') == 2
+
+
+def test_the_overlay_writes_its_own_words_in_english_for_an_english_page(plan):
+    """The legend and the "not isolated" marks are the tool's words; on an
+    English page or export they are English. The drawing underneath is not touched."""
+    from eip.render import build_svg
+    zh, en = build_svg(plan), build_svg(plan, lang="en")
+    assert "工艺隔离点" in zh and "未隔离" in zh
+    assert "Process isolation point" in en and "Not isolated" in en
+    assert "工艺隔离点" not in en and "未隔离" not in en

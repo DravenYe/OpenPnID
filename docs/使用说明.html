@@ -36,13 +36,13 @@
 <main>
 
 <h1>OpenPnID 使用说明</h1>
-<p class="meta">从零开始，不需要懂编程。最后更新：2026-11-19。</p>
+<p class="meta">从零开始，不需要懂编程。最后更新：2026-11-27。<a href="/help/en">English version</a></p>
 
-<p>OpenPnID 把工厂的 P&amp;ID 图纸变成结构化的数据，并基于这些数据算能量隔离方案。</p>
+<p>OpenPnID 是一个 P&amp;ID 编辑器，画出来的图从一开始就是 DEXPI 2.0.1 数据：在浏览器里画图、体检，导出 DEXPI XML、Proteus XML、PDF、DXF、SVG 和清单，还可以在图上做能量隔离方案。</p>
 
 <div class="tip">
-  <b>第一次用，照这个顺序：</b>第 1 节装好，第 2 节启动，第 3 节用样本走一遍全流程，大约半小时。
-  走通之后，再看第 4 节开始的内容，处理自己的图纸。
+  <b>第一次用，照这个顺序：</b>第 2 节装好，第 3 节启动，第 4 节用示例图走一遍，大约二十分钟。
+  走通之后，再看第 5 节开始的内容，处理自己的图纸。
 </div>
 
 <nav>
@@ -50,8 +50,8 @@
   <li><a href="#what">它能做什么</a></li>
   <li><a href="#install">安装</a></li>
   <li><a href="#start">启动和关闭</a></li>
-  <li><a href="#trial">用样本走一遍</a></li>
-  <li><a href="#import">导入自己的 CAD 图</a></li>
+  <li><a href="#trial">用示例图走一遍</a></li>
+  <li><a href="#import">从 CAD 图起草（实验性）</a></li>
   <li><a href="#review">待确认清单</a></li>
   <li><a href="#check">核对准确率，请专家确认</a></li>
   <li><a href="#eip">隔离模块</a></li>
@@ -63,15 +63,15 @@
 </nav>
 
 <h2 id="what">它能做什么</h2>
-<p>工具分两个模块，在同一个网页（<code>http://localhost:5170</code>）里，用顶部导航切换：</p>
+<p>所有部分在同一个网页（<code>http://127.0.0.1:5170</code>）里，用顶部导航切换：</p>
 <table>
   <tr><th>页面</th><th>顶部导航</th><th>做什么</th></tr>
   <tr><td>学习</td><td>学习</td><td>用样本图一题一题练，答完马上告诉你对不对、为什么。<b>练习模式，和下面两个工作页面分开</b></td></tr>
   <tr><td>总览</td><td>总览</td><td>告诉你现在到哪一步、下一步做什么</td></tr>
   <tr><td>编辑器</td><td>P&amp;ID 编辑器</td><td>画图、读图、导出 DEXPI；CAD 图起草和校核在“导入”里（实验性）</td></tr>
-  <tr><td>隔离模块</td><td>能量隔离</td><td>按 HSG 253 算隔离方案</td></tr>
+  <tr><td>隔离模块</td><td>能量隔离</td><td>按 HSG 253 算隔离方案（演示用）</td></tr>
 </table>
-<p>切换页面不会丢掉另一个模块里正在做的事，但关掉网页或重启后要重新开始。</p>
+<p>切换页面不会丢掉另一个模块里正在做的事；关掉网页或重启后隔离模块要重新开始（编辑器会自动保存，见第 3 节）。学习单元的题图是程序生成的教学样本，不来自任何真实工厂的图纸。</p>
 <p><b>刚接触 P&amp;ID、能量隔离，先去“学习”。</b>页面上方按<b>类别分两行</b>。“P&amp;ID 知识”有 15 个单元，分三个阶段，按顺序排：<b>打基础</b>（确认连接、认符号、认设备、管件和管线上的顺序、管线号和介质代号）→ <b>读懂图</b>（读图头、顺着物料走、仪表线和控制回路、安全和保护、跨页连接、读一张没见过的图）→ <b>能量隔离</b>（隔离方法的三档、基线标准、隔离的几个要点、先自己选再和算法对比，主要依据 HSG 253），整体规划见 <code>learn/CURRICULUM-PID.md</code>；“DEXPI 知识”有<b>DEXPI：符号叫什么</b>、<b>DEXPI：图上的东西是什么</b>和<b>DEXPI：从文件找回图上</b>。点单元名切换。每题是样本图上的一小块，
 红圈标出位置，问“这两段线在图上是相通的吗”，选“相连”“不相连”或“我不确定”。选完立刻告诉你对不对，并讲为什么。
 “认符号”每题红圈里是一个阀门或盲板，给四个选项，<b>图上的位号文字是隐藏的</b>，只能看形状；讲解里写明这个符号看什么、能不能用来隔离，并注明 HSG 253 的段落。“我不确定”是正当的选项，拿不准的时候这样选，比猜一个更好。答完有小结。进度记在你自己的浏览器里，可以随时“重新做一遍”。</p>
@@ -111,85 +111,50 @@
 <p>“体检”和“处理阻断项”两步下面有 <b class="ui">看明细</b>，点开就是逐条的内容：体检的四个维度和要补的地方，阻断项的每一条原因。
 点任意一条，直接跳到对应的页面并定位到相关的设备或隔离点；刷新总览时，展开着的明细保持展开。</p>
 <p>完整流程是：</p>
-<pre>CAD 图 → 编辑器重建 → 人工回答待确认清单 → 体检 → 导出 → 隔离模块出方案 → 人工审核</pre>
-
-<div class="warn">
-  <b>先记住这一点：</b>CAD 文件里只有线和文字，没有“谁和谁相连”这样的信息。工具是推出来的，会有错，
-  所以它把拿不准的都列进待确认清单，等人回答。隔离方案关系到人身安全，必须由有资格的人审核，
-  不能直接拿工具的结果去作业。
-</div>
+<pre>画图（或导入 DEXPI、从 CAD 起草）→ 体检 → 隔离方案 → 导出 → 有资质的人审核</pre>
 
 <h2 id="install">安装</h2>
-<p>只需要做一次。下面的命令都在“终端”里运行：Mac 上按 <code>Command + 空格</code>，输入“终端”回车。</p>
-
-<h3>第 1 步：安装 Python</h3>
-<p>需要 Python 3.11。在终端输入下面这行，能显示版本号就说明已装好：</p>
-<pre><code>python3.11 --version</code></pre>
-<p>提示找不到的话，到 python.org 下载 3.11 版本安装。</p>
-
-<h3>第 2 步：建环境，装依赖</h3>
-<p>把项目放在桌面的 <code>OpenPnID</code> 文件夹，然后运行：</p>
-<pre><code>cd ~/Desktop/openPID
-python3.11 -m venv .venv
-.venv/bin/pip install -r requirements.txt</code></pre>
-<p>第二、三行只在第一次运行。需要等几分钟。</p>
-
-<h3>第 3 步（可选）：让工具能打开 DWG</h3>
-<p>DXF 文件不需要这一步。要直接导入 DWG 或导出 DWG，需要开源工具 LibreDWG。Mac 上：</p>
-<pre><code>brew install libredwg</code></pre>
-<p>不想装也没关系：在 CAD 软件里把图另存为 DXF，再导入就行。</p>
+<h3>桌面版（Windows、macOS）</h3>
+<p>到项目的 <a href="https://github.com/DravenYe/OpenPnID/releases">Releases 页面</a> 下载安装包：Windows 用 <code>…-windows-x64-setup.exe</code>，
+Apple 芯片的 Mac 用 <code>…-macos-arm64.dmg</code>，Intel 芯片的 Mac 用 <code>…-macos-x64.dmg</code>。</p>
+<ul>
+  <li><b>Windows：</b>运行安装程序。安装包暂未签名，Windows 可能提示“Windows 已保护你的电脑”，点“更多信息 → 仍要运行”。不需要管理员权限。</li>
+  <li><b>macOS：</b>打开 <code>.dmg</code>，把 OpenPnID 拖进“应用程序”。第一次右键点应用选“打开”（暂未签名）。</li>
+</ul>
+<h3>用 Python 装</h3>
+<p>需要 Python 3.11 或更新的版本。在终端里运行（Mac 上按 <code>Command + 空格</code>，输入“终端”回车）：</p>
+<pre><code>git clone https://github.com/DravenYe/OpenPnID
+cd OpenPnID
+pip install -e .</code></pre>
+<p>可选：要直接导入或导出 DWG（DXF 不需要），装开源工具 LibreDWG，Mac 上 <code>brew install libredwg</code>。不想装也没关系：在 CAD 软件里把图另存为 DXF。</p>
 
 <h2 id="start">启动和关闭</h2>
-<p>每次使用都要启动。开一个终端窗口：</p>
-<pre><code>cd ~/Desktop/openPID
-PYTHONPATH=. .venv/bin/python -m suite</code></pre>
-<p>然后在浏览器打开 <code>http://localhost:5170</code>，顶部导航切换编辑器和隔离模块。</p>
-<p>只想单独用某个模块也行：编辑器 <code>python -m openpnid serve</code>（5174），
-隔离模块 <code>python -m eip.server</code>（5173），页面和功能一样，只是没有顶部导航。</p>
-<p><b>关闭：</b>在那个终端窗口按 <code>Control + C</code>，或者直接关掉窗口。</p>
-<p><b>记操作（试点计时用）：</b>启动前设环境变量 <code>OPENPNID_ACTION_LOG=文件路径</code>，编辑器会把每一步修改和每次下载按时间记进这个文件，一行一条（做了什么、成没成、改完图上有多少对象），用来事后算时间花在哪；不设就不记。只记操作，不改操作的结果。</p>
-<p><b>关掉再开，上次做的不会丢。</b>编辑器每改一步就自动存一份。下次打开编辑器时，如果上次做到一半，窗口上方会问“上次做到一半的图……接着做 / 不用了”，点 <b class="ui">接着做</b> 就回到上次的样子（撤销历史不保留）。你不点，它什么也不会替你恢复。从 CAD 导入的图，待确认清单的回答本来就按文件另存，重新导入同一个文件会接着；自动保存存的是已经重建好的图。</p>
-<p><b>换语言：</b>编辑器和隔离模块的顶栏都有一个语言按钮，中文界面上写着 <b class="ui">English</b>，
-英文界面上写着 <b class="ui">中文</b>。点一下马上切换，不用刷新，手上的工作不受影响。工具会记住你的选择，
-两个模块各记各的。</p>
-<p>切换只改界面文字。图纸上的文字、你填的内容、位号和方案名保持原样。导出的清单、PDF 和这份说明目前只有中文。</p>
+<p><b>桌面版：</b>像别的程序一样打开 OpenPnID，浏览器会自动打开首页。已经开着时再打开一次，只是在浏览器里打开正在运行的那个。
+关闭：点首页右上角的 <b class="ui">退出 OpenPnID</b>（Windows 上也可以直接关掉它的命令行窗口）。</p>
+<p><b>从终端：</b>运行 <code>openpnid</code>，浏览器打开 <code>http://127.0.0.1:5170</code>；在那个终端窗口按 <code>Control + C</code> 关闭。
+<code>openpnid --no-open</code> 不自动开浏览器，<code>openpnid --port 5199</code> 换端口。</p>
+<p>工作文件（自动保存、隔离方案）存在你个人文件夹里的 <code>OpenPnID</code> 文件夹，或者环境变量 <code>OPENPNID_HOME</code> 指的地方。在仓库目录里用 <code>python -m suite</code> 运行时，照旧存在 <code>out/</code>。</p>
+<p><b>记操作（试点计时用）：</b>启动前设环境变量 <code>OPENPNID_ACTION_LOG=文件路径</code>，编辑器会把每一步修改和每次下载按时间记进这个文件，一行一条；不设就不记。</p>
+<p><b>关掉再开，上次做的不会丢。</b>编辑器每改一步就自动存一份。下次打开时，如果上次做到一半，图纸下方会问“上次做到一半的图……”：点 <b class="ui">接着做</b> 就回到上次的样子（撤销历史不保留），<b class="ui">不用了</b> 就不管它，<b class="ui">稍后</b> 先收起来。你不点，它什么也不会替你恢复。</p>
+<p><b>换语言：</b>顶栏有一个语言按钮，中文界面上写着 <b class="ui">English</b>，英文界面上写着 <b class="ui">中文</b>。点一下马上切换，不用刷新，手上的工作不受影响，工具会记住你的选择。
+切换的是本工具自己的字：按钮、提示、导出的清单和 PDF、隔离模块画在图上的字，以及“使用说明”打开哪种语言的说明。图纸上的文字、你填的内容、位号和方案名保持原样。</p>
 
 <div class="tip">
-  工具只在你自己的电脑上运行，图纸不会上传到网上。回答过的待确认项会自动保存，
-  但图纸上的手工修改不会，要留档就导出文件。
+  工具只在你自己的电脑上运行，图纸不会上传到网上。要留一版，就保存工程或导出文件。
 </div>
 
-<h2 id="trial">用样本走一遍</h2>
-<p>工具带了一张合成的练习图，工艺是虚构的，放心操作。</p>
+<h2 id="trial">用示例图走一遍</h2>
+<p>编辑器打开时显示的是 <b>DEXPI 2.0.1 参考 P&amp;ID</b>，DEXPI 规范附带的官方示例图（© DEXPI e.V.，CC BY 4.0）：一个小装置，有储罐、两台泵、两台换热器和它们的仪表。放心操作，每一步都能撤销。</p>
 
-<h3>第 1 步：生成样本</h3>
-<pre><code>cd ~/Desktop/openPID
-PYTHONPATH=. .venv/bin/python examples/cad_demo.py</code></pre>
-<p>运行后在 <code>out/cad-demo/</code> 里会有 <code>U100-PID-01.dxf</code>（图纸）和 <code>映射.json</code>（图纸的读法）。</p>
-
-<h3>第 2 步：打开编辑器</h3>
-<p>启动后打开 <code>http://localhost:5170</code>，点顶部的 <b class="ui">P&amp;ID 编辑器</b>，看到的是内置的示例图。左边是符号库，中间是图纸，右边是属性。</p>
+<h3>第 1 步：打开编辑器</h3>
+<p>点顶部的 <b class="ui">P&amp;ID 编辑器</b>。左边是符号库，中间是图纸，右边是属性和体检。</p>
 <img src="使用说明-图/editor.jpg" alt="编辑器：左边符号库，中间图纸，右边属性">
+<p>“示例”下面两个按钮打开同一个装置的两种格式：<b class="ui">DEXPI 参考图</b>（DEXPI 2.0.1 XML，就是你看到的这张）和 <b class="ui">C01（Proteus）</b>（DEXPI 1.3 参考图 C01，Proteus XML）。</p>
 
-<h3>第 3 步：导入样本</h3>
-<ol>
-  <li>点顶部的 <b class="ui">从 CAD 起草…</b>（实验性），选 <code>U100-PID-01.dxf</code>。</li>
-  <li>弹出“这张图怎么读”窗口。点左下角 <b class="ui">读映射文件…</b>，选 <code>映射.json</code>，窗口会自动填好。</li>
-  <li>点 <b class="ui">开始重建</b>。</li>
-</ol>
-<img src="使用说明-图/mapping.jpg" alt="这张图怎么读窗口">
+<h3>第 2 步：看一个对象</h3>
+<p>点泵 P4712。属性页显示它的类（ReciprocatingPump）、DEXPI 属性（能力、扬程、功率……）、管嘴和接在上面的管段。点一段管线，看它的管线号、介质、口径、管道等级。改一个值，点 <b class="ui">保存到图和 DEXPI</b>；<b class="ui">↶ 撤销</b> 改回来。</p>
 
-<h3>第 4 步：回答待确认清单</h3>
-<p>右边切到 <b class="ui">待确认</b>。这里是工具拿不准的所有地方，影响连接的排在前面。</p>
-<img src="使用说明-图/review.jpg" alt="待确认清单">
-<ol>
-  <li>展开“管线去向不明”，点其中一条，图纸会跳到那个位置。</li>
-  <li>在输入框写去向，比如“去放空总管”，按回车。这条就答完了，自动跳到下一条。</li>
-</ol>
-<img src="使用说明-图/answer.jpg" alt="回答一条问题">
-<p>试着再答几条。每种问题怎么答，见<a href="#review">待确认清单</a>。</p>
-
-<h3>第 5 步：看体检</h3>
+<h3>第 3 步：看体检</h3>
 <p>右边切到 <b class="ui">体检</b>。它告诉你这张图还缺什么，够不够用。</p>
 <p>“按用途判定”有两种口径。<b class="ui">DEXPI 图纸是否成立</b> 只问这张图作为 DEXPI 站不站得住：管件编号只在所在管段里编、不同管段重复（DEXPI 官方参考图就是这样，五个管件都编 C1），
 或跨页符没有编号，都只记“重要”，不拦路；设备、仪表位号重复照样拦路。<b class="ui">能否支撑隔离方案与作业票</b> 更严：要关的阀必须有全图唯一的位号，跨页符要有编号，上面两种情况都拦路。</p>
@@ -200,31 +165,58 @@ PYTHONPATH=. .venv/bin/python examples/cad_demo.py</code></pre>
 调节阀不编（它的位号跟仪表回路走），不在有线号的管线上的阀也不编。编号算一步，可以撤销。</p>
 <img src="使用说明-图/check.jpg" alt="体检结果">
 
-<h3>第 6 步：交给隔离模块</h3>
+<h3>第 4 步：做隔离方案</h3>
 <p>点顶部 <b class="ui">去做隔离方案 →</b>，当前这张图（连同图面）直接送进隔离模块，页面自动切过去，不用导出再选文件。
 如果隔离模块里已经有你手工编辑的隔离点，会先问你一声，因为换图会丢掉它们。
 隔离页左上角的 <b class="ui">← 回到建模</b> 回到这里；每个隔离点卡片上的 <b class="ui">在建模页看</b>
 会回到建模页并直接选中这个隔离点对应的阀门或设备，想补位号、改属性时用。
 顶部“阻断项”里“边界切不断”那几条（比如某个泵到检修设备的通路上没有可用阀门）也有 <b class="ui">在建模页看</b>，
 定位到那条边界的能量源，你顺着管线去补阀门或盲板。</p>
-<p>这个按钮只在套件里（<code>python -m suite</code>）出现。单独启动编辑器时，用下面的手动办法：</p>
+<p>这个按钮只在整个套件里出现（<code>openpnid</code> 或桌面版）。单独启动编辑器时，用下面的手动办法：</p>
 <ol>
   <li>点顶部 <b class="ui">Proteus XML</b>，保存文件。</li>
   <li>点 <b class="ui">SVG</b>，保存文件。隔离模块用它显示图纸。</li>
-  <li>打开 <code>http://localhost:5173</code>，点 <b class="ui">更换…</b>，把这两个文件一起选上。</li>
+  <li>在隔离模块里点 <b class="ui">更换…</b>，把这两个文件一起选上。</li>
 </ol>
-
-<h3>第 7 步：出隔离方案</h3>
+<p>图送过去之后：</p>
 <ol>
-  <li>在 <b class="ui">检修范围</b> 选要检修的设备，比如 P-101A。</li>
-  <li>在 <b class="ui">作业类型</b> 选“打开工艺系统”。</li>
-  <li>工具自动算出隔离点，显示在右边。</li>
+  <li>在 <b class="ui">检修范围</b> 选要检修的设备，比如 P4712。</li>
+  <li>在 <b class="ui">作业类型</b> 选这次作业是什么，比如“打开工艺系统”。</li>
+  <li>到各个能量源的边界马上算出来，在图上点对象放隔离点（见第 8 节）。</li>
 </ol>
-<img src="使用说明-图/eip.jpg" alt="隔离方案">
-<p>到这里，全流程就走完了。</p>
+<img src="使用说明-图/eip.jpg" alt="P4712 的隔离方案">
 
-<h2 id="import">导入自己的 CAD 图</h2>
-<p>点 <b class="ui">从 CAD 起草…</b> 选 DWG 或 DXF 文件（实验性：CAD 导入已冻结，只修问题不加识别规则）。工具不知道你这套图的画法，所以要告诉它。一套图只需要填一次，之后会自动记住。</p>
+<h3>第 5 步：导出</h3>
+<p>编辑器顶栏的 <b class="ui">DEXPI XML</b>、<b class="ui">Proteus XML</b>、<b class="ui">PDF</b>、<b class="ui">DXF</b>、<b class="ui">SVG</b>、<b class="ui">清单 xlsx</b>（见第 9 节的表）。
+隔离模块里 <b class="ui">导出图 / 清单 / JSON</b> 下载标注图、隔离清单和方案文件。到这里，全流程就走完了。</p>
+
+<h2 id="import">从 CAD 图起草（实验性）</h2>
+<div class="warn">
+  <b>实验性，已冻结。</b>CAD 文件里只有线和文字，没有“谁和谁相连”这样的信息。工具是推出来的，会有错，
+  所以它把拿不准的都列进待确认清单，等人回答。从 CAD 起草只修问题，不再加识别规则。
+  隔离方案关系到人身安全，必须由有资格的人审核，不能直接拿工具的结果去作业。
+</div>
+
+<h3>先用合成样本试一次</h3>
+<p>在仓库目录里生成练习图（工艺是虚构的）：</p>
+<pre><code>PYTHONPATH=examples python examples/cad_demo.py</code></pre>
+<p>运行后在 <code>out/cad-demo/</code> 里会有 <code>U100-PID-01.dxf</code>（图纸）和 <code>映射.json</code>（图纸的读法）。</p>
+<ol>
+  <li>在编辑器里点 <b class="ui">从 CAD 起草…</b>，选 <code>U100-PID-01.dxf</code>。</li>
+  <li>弹出“这张图怎么读”窗口。点左下角 <b class="ui">读映射文件…</b>，选 <code>映射.json</code>，窗口会自动填好。</li>
+  <li>点 <b class="ui">开始重建</b>（不要了点 <b class="ui">取消</b>）。</li>
+</ol>
+<img src="使用说明-图/mapping.jpg" alt="这张图怎么读窗口">
+<p>右边切到 <b class="ui">待确认</b>：工具拿不准的所有地方，影响连接的排在前面。</p>
+<img src="使用说明-图/review.jpg" alt="待确认清单">
+<ol>
+  <li>展开“管线去向不明”，点其中一条，图纸会跳到那个位置。</li>
+  <li>在输入框写去向，比如“去放空总管”，按回车。这条就答完了，自动跳到下一条。</li>
+</ol>
+<p>每种问题怎么答，见<a href="#review">待确认清单</a>。</p>
+
+<h3>自己的图</h3>
+<p>点 <b class="ui">从 CAD 起草…</b> 选 DWG 或 DXF 文件。工具不知道你这套图的画法，所以要告诉它。一套图只需要填一次，之后会自动记住。</p>
 
 <table>
   <tr><th>窗口里的项</th><th>什么意思</th><th>怎么填</th></tr>
@@ -392,7 +384,7 @@ PYTHONPATH=. .venv/bin/python examples/cad_demo.py</code></pre>
 </ul>
 <p>确认完点 <b class="ui">保存</b>，方案就按新图存下来，下次再改版时拿新图对比。</p>
 <p>只想看两版图之间改了什么，不涉及方案，在终端里运行：</p>
-<pre><code>.venv/bin/python -m openpnid diff 旧版.xml 新版.xml</code></pre>
+<pre><code>openpnid-cli diff 旧版.xml 新版.xml</code></pre>
 <p>它列出删除、新增、连接变了、属性变了、只挪了位置的对象。没有 PersistentID 的对象按位号或两端管嘴对，会注明；都对不上的单独列出来，不会猜。加 <code>--json</code> 输出给别的程序用。</p>
 
 <div class="warn">
@@ -458,13 +450,13 @@ PYTHONPATH=. .venv/bin/python examples/cad_demo.py</code></pre>
 
 <h2 id="faq">常见问题</h2>
 <h3>打不开网页</h3>
-<p>启动命令的终端窗口是不是关了？重新运行第 2 节的命令。地址是 <code>localhost</code>，不是网址。</p>
+<p>OpenPnID 还开着吗（桌面版，或者运行 <code>openpnid</code> 的那个终端）？重新打开。地址是 <code>127.0.0.1</code> 或 <code>localhost</code>，在你自己的电脑上。</p>
 <h3>英文界面里还有中文</h3>
 <p>图纸自己的文字（图层名、图块名、位号、图名）和你填的内容不翻译，这是正常的。其他地方出现中文，说明词典漏了一条，告诉开发者。</p>
 <h3>提示端口被占用</h3>
-<p>可能已经开着一个了，先关掉，或者换个端口：<code>.venv/bin/python -m openpnid serve --port 5199</code>。</p>
+<p>可能已经开着一个了，先关掉，或者换个端口：<code>openpnid --port 5199</code>。桌面版会自己换到下一个空着的端口。</p>
 <h3>提示 DWG 转换工具没有</h3>
-<p>按第 1 节第 3 步安装，或者把图另存为 DXF。</p>
+<p>按第 2 节装 LibreDWG，或者把图另存为 DXF。</p>
 <h3>问题太多，好几百条</h3>
 <p>先框设备，再检查线型和图层。缺名字的问题很多是正常的，图上本来没写，用批量放下，等拿到管道表、阀门表再说。
 只为一台设备出方案时，用<a href="#review">待确认清单</a>里的“检修对象”，只答这次作业要的。</p>
@@ -494,6 +486,7 @@ PYTHONPATH=. .venv/bin/python examples/cad_demo.py</code></pre>
 <h2 id="log">更新记录</h2>
 <table>
   <tr><th>日期</th><th>内容</th></tr>
+  <tr><td>2026-11-27</td><td>有了英文使用说明，英文界面上“使用说明”打开英文版。说明改成先用 DEXPI 示例图走一遍，从 CAD 起草的练习挪到第 5 节；截图换成当前界面；安装和启动改成桌面版、<code>pip install</code> 和 <code>openpnid</code>。隔离模块画在图上的图例和“未隔离”标记跟着页面语言，英文页面和英文导出是英文。对话框的“关闭”按钮改成“关掉”（英文界面原来显示成 Closed）</td></tr>
   <tr><td>2026-11-27</td><td>体检“DEXPI 图纸是否成立”口径：管件编号在不同管段重复、跨页符没有编号，改为“重要”不拦路（DEXPI 本来允许，两张官方参考图现在都判“可用”）；“能否支撑隔离方案与作业票”口径照旧拦路</td></tr>
   <tr><td>2026-11-27</td><td>示例改用 DEXPI 官方参考图：<b class="ui">DEXPI 参考图</b>（2.0.1，DEXPI XML）和 <b class="ui">C01（Proteus）</b>，编辑器打开时也显示前一张；原来本工具自己生成的甲醇输送、泵回路、精馏示例不再放在界面上。可以 <code>pip install</code> 安装、用 <code>openpnid</code> 命令启动；另有 Windows 和 macOS 桌面版，桌面版的首页有“退出 OpenPnID”</td></tr>
   <tr><td>2026-11-27</td><td>表格加 <b class="ui">定位</b> 和 <b class="ui">删除勾选的</b>：画布上点不着的对象（比如在图纸外面的仪表泡）也能在表里找到、删掉。图头加业主和项目号，标题栏最上一行是项目、项目号、业主，不再把本工具的名字印在业主的位置</td></tr>

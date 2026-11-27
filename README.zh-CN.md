@@ -1,6 +1,6 @@
 # OpenPnID — 开源智能 P&ID 编辑器（标准 DEXPI 2.0.1）
 
-[English → README.md](README.md) · [路线图](docs/ROADMAP.md) · [使用说明](docs/使用说明.html)
+[English → README.md](README.md) · [路线图](docs/ROADMAP.md) · [使用说明](docs/使用说明.html) · [User guide](docs/user-guide.html)
 
 在浏览器里画 P&ID，画出来的就是标准 DEXPI 2.0.1，不是私有库再导出。主打四件事：
 
@@ -142,7 +142,7 @@ grep '"source"' openpnid/symbols/*.json
 
 ## 说明书
 
-`docs/使用说明.html` —— 软件顶栏的“使用说明”打开的就是它，随每次界面和功能改动更新。
+`docs/使用说明.html` —— 软件顶栏的“使用说明”打开的就是它（英文界面上打开英文版 `docs/user-guide.html`），两份随每次界面和功能改动一起更新。
 
 ## 跑起来
 

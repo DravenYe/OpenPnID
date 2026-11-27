@@ -106,7 +106,7 @@
   <h1>能量隔离方案</h1>
   <a id="toModeler" hidden href="#" onclick="openModule('modeler'); return false" style="font-size:12px;margin-right:8px">← 回到建模</a>
   <a href="/method" target="_blank" style="font-size:12px">HSG 253 方法论</a>
-  <a href="/help" target="_blank" style="font-size:12px;margin-left:8px">使用说明</a>
+  <a data-help href="/help" target="_blank" style="font-size:12px;margin-left:8px">使用说明</a>
   <button type="button" data-lang-toggle data-no-i18n style="margin-left:8px;font-size:12px">English</button>
   <span class="dim">图纸</span>
   <span id="drawingName" class="chip"></span>
@@ -173,10 +173,15 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c =>
 
 // --- 载入与渲染 ---------------------------------------------------------
 
+// Switching language redraws the overlay in the new language.
+addEventListener("i18n-change", () => { if (S) load(); });
+
 async function load(){
   const keep = document.getElementById("right").scrollTop;
   S = await (await fetch("/api/state")).json();
-  document.getElementById("canvas").innerHTML = await (await fetch("/api/svg")).text();
+  // the overlay's own words follow the page language; the drawing under it does not
+  const lang = window.I18N && I18N.lang === "en" ? "?lang=en" : "";
+  document.getElementById("canvas").innerHTML = await (await fetch("/api/svg" + lang)).text();
   applyView();     // 保留当前缩放/平移——每次编辑都重置视角会让人找不着北
   renderHeader();
   renderStatusBar();
@@ -1066,7 +1071,8 @@ async function onPlanSel(name){
 
 async function exportAll(force){
   document.getElementById("status").textContent = "导出中…";
-  const r = await fetch(`/api/export.zip${force ? "?force=1" : ""}`);
+  const q = [force ? "force=1" : "", window.I18N && I18N.lang === "en" ? "lang=en" : ""].filter(Boolean).join("&");
+  const r = await fetch(`/api/export.zip${q ? "?" + q : ""}`);
   if(!r.ok){
     const err = await r.json().catch(() => ({error: "导出失败"}));
     document.getElementById("status").textContent = "";

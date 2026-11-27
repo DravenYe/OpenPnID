@@ -60,7 +60,7 @@ def _esc(s) -> str:
             .replace(">", "&gt;").replace('"', "&quot;"))
 
 
-def _hit_layer(plan: Plan) -> str:
+def _hit_layer(plan: Plan, lang: str = "zh") -> str:
     """透明热区层，供编辑界面点图选点。
 
     管段热区在下、对象热区在上——两者重叠时优先命中对象（阀门比管段更常被选）。
@@ -77,11 +77,11 @@ def _hit_layer(plan: Plan) -> str:
             f'x1="{na.xy_svg[0]:.2f}" y1="{na.xy_svg[1]:.2f}" '
             f'x2="{nb.xy_svg[0]:.2f}" y2="{nb.xy_svg[1]:.2f}" '
             f'stroke="transparent" stroke-width="3.2">'
-            f'<title>管段 {_esc(na.label())} — {_esc(nb.label())}</title></line>')
+            f'<title>{_w("管段", lang)} {_esc(na.label())} — {_esc(nb.label())}</title></line>')
     for u, n in topo.nodes.items():
         if not n.xy_svg:
             continue
-        note = "可作隔离点" if u in iso else n.dexpi_class
+        note = _w("可作隔离点", lang) if u in iso else n.dexpi_class
         out.append(
             f'<circle class="eip-hit" data-kind="node" data-uuid="{_esc(u)}" '
             f'data-isolatable="{1 if u in iso else 0}" '
@@ -123,14 +123,35 @@ def _point_page(plan: Plan, point) -> str | None:
     return None
 
 
-def _legend(x: float, y: float) -> list[str]:
+# What the overlay itself writes on the drawing, in English for an English page
+# or export. The drawing underneath is the customer's and is never translated.
+WORDS_EN = {
+    "工艺隔离点": "Process isolation point",
+    "电气隔离点": "Electrical isolation point",
+    "虚线＝冗余/重复/未切断（非必需）": "Dashed = redundant / duplicate / not cutting (not required)",
+    "圆圈加横杠＝盲板类（落在管段上）": "Circle with bar = blind type (on a pipe segment)",
+    "橙色虚线框＝该能量源仍未隔离": "Orange dashed box = energy source not yet isolated",
+    "不落在本页图上的措施": "Measures not on this sheet",
+    "不落在图上（如电气隔离）": "not on the drawing (e.g. electrical)",
+    "坐标缺失": "no coordinates",
+    "未隔离": "Not isolated",
+    "管段": "Pipe segment",
+    "可作隔离点": "can be an isolation point",
+}
+
+
+def _w(text: str, lang: str) -> str:
+    return WORDS_EN.get(text, text) if lang == "en" else text
+
+
+def _legend(x: float, y: float, lang: str = "zh") -> list[str]:
     """图例：红=工艺、蓝=电气，实线=必需、虚线=冗余等，橙框=未隔离。"""
     rows = [
-        ("circle", COLORS["process"], "工艺隔离点"),
-        ("circle", COLORS["electrical"], "电气隔离点"),
-        ("dash", "#888", "虚线＝冗余/重复/未切断（非必需）"),
-        ("bar", "#888", "圆圈加横杠＝盲板类（落在管段上）"),
-        ("box", UNCOVERED, "橙色虚线框＝该能量源仍未隔离"),
+        ("circle", COLORS["process"], _w("工艺隔离点", lang)),
+        ("circle", COLORS["electrical"], _w("电气隔离点", lang)),
+        ("dash", "#888", _w("虚线＝冗余/重复/未切断（非必需）", lang)),
+        ("bar", "#888", _w("圆圈加横杠＝盲板类（落在管段上）", lang)),
+        ("box", UNCOVERED, _w("橙色虚线框＝该能量源仍未隔离", lang)),
     ]
     out = [f'<g font-family="{CJK_FONT_STACK}" font-size="3.4">',
            f'<rect x="{x-2:.1f}" y="{y-5:.1f}" width="62" height="{6*len(rows)+4:.1f}" '
@@ -156,7 +177,8 @@ def _legend(x: float, y: float) -> list[str]:
     return out
 
 
-def _off_page_table(x: float, y: float, rows: list[tuple[str, str, str]]) -> list[str]:
+def _off_page_table(x: float, y: float, rows: list[tuple[str, str, str]],
+                    lang: str = "zh") -> list[str]:
     """不落在本页图上的措施——电气点、以及邻图上的点。清单有、图上没有，
     不写出来现场会以为漏了。"""
     if not rows:
@@ -165,17 +187,18 @@ def _off_page_table(x: float, y: float, rows: list[tuple[str, str, str]]) -> lis
     out = [f'<g font-family="{CJK_FONT_STACK}" font-size="3.2">',
            f'<rect x="{x-2:.1f}" y="{y-5:.1f}" width="88" height="{lh*(len(rows)+1)+4:.1f}" '
            f'fill="#fff" fill-opacity="0.92" stroke="#999" stroke-width="0.3"/>',
-           f'<text x="{x:.1f}" y="{y:.1f}" font-weight="bold">不落在本页图上的措施</text>']
+           f'<text x="{x:.1f}" y="{y:.1f}" font-weight="bold">{_w("不落在本页图上的措施", lang)}</text>']
     for i, (pid, where, label) in enumerate(rows):
         ty = y + (i + 1) * lh
         out.append(f'<text x="{x:.1f}" y="{ty:.1f}">'
                    f'<tspan font-weight="bold">{_esc(pid)}</tspan> '
-                   f'{_esc(where)}：{_esc(label)}</text>')
+                   f'{_esc(where)}{": " if lang == "en" else "："}{_esc(label)}</text>')
     out.append("</g>")
     return out
 
 
-def build_svg(plan: Plan, interactive: bool = False, drawing_no: str | None = None) -> str:
+def build_svg(plan: Plan, interactive: bool = False, drawing_no: str | None = None,
+              lang: str = "zh") -> str:
     """在原图 SVG 上叠加隔离标记。
 
     interactive=True 时追加一层透明热区供界面点图选点；导出 PDF / 正式附图
@@ -202,7 +225,7 @@ def build_svg(plan: Plan, interactive: bool = False, drawing_no: str | None = No
             if page and page != drawing_no:
                 continue   # 属于别的图纸的页，在那一页会正常画出来，这页不用管
             method = (plan.rules.method(p.method) or {}).get("label", p.method)
-            note = "不落在图上（如电气隔离）" if page is None else "坐标缺失"
+            note = _w("不落在图上（如电气隔离）" if page is None else "坐标缺失", lang)
             off_page.append((p.point_id, note, method))
             continue
         x, y = xy
@@ -243,23 +266,24 @@ def build_svg(plan: Plan, interactive: bool = False, drawing_no: str | None = No
             f'fill="none" stroke="{UNCOVERED}" stroke-width="1" stroke-dasharray="2,1.2"/>')
         parts.append(
             f'<text x="{x:.2f}" y="{y+12:.2f}" font-size="3.6" fill="{UNCOVERED}" '
-            f'text-anchor="middle">未隔离 {b.boundary_id}</text>')
+            f'text-anchor="middle">{_w("未隔离", lang)} {b.boundary_id}</text>')
 
     # 图例和"不落图措施"表放在左下角——标记、圈、虚线都不解释自己是什么，
     # 现场拿到图纸不该还要打电话问
     page_h = drawing.extent[1]
-    parts += _legend(4, page_h - 6 * 5 - 8)
-    parts += _off_page_table(70, page_h - 6 * 5 - 8, off_page)
+    parts += _legend(4, page_h - 6 * 5 - 8, lang)
+    parts += _off_page_table(70, page_h - 6 * 5 - 8, off_page, lang)
 
     parts.append("</g>")
     if interactive:
-        parts.append(_hit_layer(plan))
+        parts.append(_hit_layer(plan, lang))
     return svg.replace("</svg>", "\n".join(parts) + "\n</svg>")
 
 
-def write_svg(plan: Plan, path: str | Path, drawing_no: str | None = None) -> Path:
+def write_svg(plan: Plan, path: str | Path, drawing_no: str | None = None,
+              lang: str = "zh") -> Path:
     path = Path(path)
-    path.write_text(build_svg(plan, drawing_no=drawing_no), encoding="utf-8")
+    path.write_text(build_svg(plan, drawing_no=drawing_no, lang=lang), encoding="utf-8")
     return path
 
 
@@ -290,14 +314,15 @@ def _for_svglib(svg: str) -> str:
     return svg.replace("<text ", f'<text font-family="{CJK_FONT}" ')
 
 
-def write_pdf(plan: Plan, path: str | Path, drawing_no: str | None = None) -> Path:
+def write_pdf(plan: Plan, path: str | Path, drawing_no: str | None = None,
+              lang: str = "zh") -> Path:
     from reportlab.graphics import renderPDF
     from svglib.svglib import svg2rlg
 
     _ensure_cjk_font()   # 找不到就算了，svglib 会退回默认字体，不阻断导出
     path = Path(path)
     tmp_svg = path.with_suffix(".svg")
-    write_svg(plan, tmp_svg, drawing_no=drawing_no)
+    write_svg(plan, tmp_svg, drawing_no=drawing_no, lang=lang)
     with tempfile.TemporaryDirectory() as folder:
         for_pdf = Path(folder) / "plan.svg"
         for_pdf.write_text(_for_svglib(tmp_svg.read_text(encoding="utf-8")),

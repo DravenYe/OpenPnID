@@ -194,6 +194,17 @@ def manual_picture(name: str):
     return send_from_directory(docs_dir() / "使用说明-图", name)
 
 
+@app.get("/help/en")
+def manual_en():
+    return send_from_directory(docs_dir(), "user-guide.html")
+
+
+@app.get("/user-guide-img/<path:name>")
+@app.get("/help/user-guide-img/<path:name>")
+def manual_en_picture(name: str):
+    return send_from_directory(docs_dir() / "user-guide-img", name)
+
+
 @app.get("/")
 def index():
     return send_from_directory(Path(__file__).resolve().parent / "web", "index.html")
@@ -239,7 +250,8 @@ def state():
 @app.get("/api/svg")
 def svg():
     # 界面用的图带热区（可点选），导出用的图不带——见 render.build_svg
-    return (build_svg(_plan(), interactive=True), 200,
+    lang = "en" if request.args.get("lang") == "en" else "zh"
+    return (build_svg(_plan(), interactive=True, lang=lang), 200,
             {"Content-Type": "image/svg+xml; charset=utf-8"})
 
 
@@ -489,6 +501,7 @@ def export_zip():
     # 载了邻图时，落在邻图上的点画不到主图上——每张有隔离点的图纸单独出一页，
     # 不然那些点就只在清单里看得见，图上现场对不上号
     pages = pages_with_content(plan)
+    lang = "en" if request.args.get("lang") == "en" else "zh"     # words on the drawing
     buf = io.BytesIO()
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -499,9 +512,9 @@ def export_zip():
             zf.write(xlsx_path, "隔离清单.xlsx")
             for page in pages:
                 suffix = f"-{page}" if len(pages) > 1 else ""
-                pdf_path = write_pdf(plan, tmp / f"{page}.pdf", drawing_no=page)
+                pdf_path = write_pdf(plan, tmp / f"{page}.pdf", drawing_no=page, lang=lang)
                 zf.write(pdf_path, f"标注图{suffix}.pdf")
-                zf.writestr(f"标注图{suffix}.svg", build_svg(plan, drawing_no=page))
+                zf.writestr(f"标注图{suffix}.svg", build_svg(plan, drawing_no=page, lang=lang))
     buf.seek(0)
 
     try:

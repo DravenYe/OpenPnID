@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenPnID User Guide</title>
+<!--
+  Kept in step with the tool, like docs/使用说明.html (the Chinese guide):
+  when the interface, a command or a workflow changes, both guides change and
+  each gets a row in its change log. tests/test_manual.py checks that the
+  buttons and question types of the English interface are all named here.
+  Examples use the DEXPI sample drawings or synthetic samples only.
+-->
+<style>
+  :root { --ink: #1f2429; --soft: #5b6670; --line: #d6dbe0; --accent: #1d5fbf;
+          --tip: #eef4fc; --warn: #fdf3e3; --code: #f3f5f7; }
+  body { margin: 0; color: var(--ink); background: #fff;
+         font: 16px/1.7 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 26px 0 6px; }
+  .meta { color: var(--soft); font-size: 14px; }
+  nav ol { columns: 2; padding-left: 20px; }
+  pre { background: var(--code); padding: 10px 14px; border-radius: 6px; overflow-x: auto;
+        font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 10px 0; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code); }
+  img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; }
+  .tip, .warn { padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+  .tip { background: var(--tip); }
+  .warn { background: var(--warn); }
+  b.ui { background: #e8ecf0; padding: 0 5px; border-radius: 4px; font-weight: 600; }
+  @media (max-width: 600px) { nav ol { columns: 1; } }
+</style>
+<main>
+
+<h1>OpenPnID User Guide</h1>
+<p class="meta">From scratch, no programming needed. Last updated: 2026-11-27. <a href="/help">中文版</a></p>
+
+<p>OpenPnID is a P&amp;ID editor whose drawings are DEXPI 2.0.1 data from the start. You draw in the browser,
+check the drawing, export DEXPI XML, Proteus XML, PDF, DXF, SVG and lists, and can work out an energy
+isolation plan on it.</p>
+
+<div class="tip">
+  <b>First time? In this order:</b> install (section 2), start it (section 3), then walk through the sample
+  (section 4) — about twenty minutes. After that, read on from section 5 for your own drawings.
+</div>
+
+<nav>
+<ol>
+  <li><a href="#what">What it does</a></li>
+  <li><a href="#install">Install</a></li>
+  <li><a href="#start">Start and stop</a></li>
+  <li><a href="#trial">Walk through the sample</a></li>
+  <li><a href="#import">Draft from a CAD drawing (experimental)</a></li>
+  <li><a href="#review">The question list</a></li>
+  <li><a href="#check">Checking accuracy with an expert</a></li>
+  <li><a href="#eip">The isolation module</a></li>
+  <li><a href="#draw">Drawing and export</a></li>
+  <li><a href="#faq">Questions</a></li>
+  <li><a href="#words">Glossary</a></li>
+  <li><a href="#log">Change log</a></li>
+</ol>
+</nav>
+
+<h2 id="what">What it does</h2>
+<p>Everything runs in one web page (<code>http://127.0.0.1:5170</code>); the navigation at the top switches between the parts:</p>
+<table>
+  <tr><th>Part</th><th>Top navigation</th><th>What it is for</th></tr>
+  <tr><td>Overview</td><td>Overview</td><td>Where you are and what to do next</td></tr>
+  <tr><td>Learning</td><td>Learn</td><td>Practice questions on sample drawings, answered and explained at once. <b>Practice only, kept apart from the two working parts</b></td></tr>
+  <tr><td>Editor</td><td>P&amp;ID editor</td><td>Draw, read and check drawings, export DEXPI; drafting from CAD drawings is under import (experimental)</td></tr>
+  <tr><td>Isolation module</td><td>Energy isolation</td><td>Work out an isolation plan following HSG 253 (a demonstration)</td></tr>
+</table>
+<p>Switching parts keeps what you are doing in the others; closing the page or restarting the program starts the isolation module afresh (the editor saves its drawing, see section 3).</p>
+
+<h3>Learn</h3>
+<p><b>New to P&amp;IDs or energy isolation? Start here.</b> The units are in two rows by kind.
+“P&amp;ID” has 15 units in three stages, in order:
+<b>basics</b> (Confirm connections, Recognise symbols, Recognising equipment, Fittings and their order along the line, Line number and fluid code) →
+<b>reading a drawing</b> (Reading the title block, Follow the material, Instrument lines and control loops, Safety and protection, Off-page connections, Reading a drawing you have not seen before) →
+<b>energy isolation</b> (The three categories of isolation method, Baseline standard: the category to reach at least, Key points of isolation, Choose first yourself, then compare with the algorithm), based mainly on HSG 253.
+“DEXPI” has three units: <b>DEXPI: what a symbol is called</b>, <b>DEXPI: what the things on the drawing are</b> and <b>DEXPI: from the file back to the drawing</b>. Click a unit name to switch.</p>
+<p>Each question shows a small part of a sample drawing with a red circle, and asks something about it — for example whether two lines are joined, with the choices Connected, Not connected and I'm not sure. You are told at once whether you were right, and why. “I'm not sure” is a proper answer; it is better than a guess. Where a question is about a symbol's shape, the tag on the drawing is hidden. Explanations that rely on HSG 253 or the DEXPI specification cite the paragraph or page. The DEXPI units add the specification page, the RDL address, the parent classes and the piece of XML the tool really exports for that object. Under each answered question, Knowledge points lists the questions in other units about the same thing, so you can see it on the drawing and in DEXPI side by side. Progress is kept in your own browser; Do it again starts a unit over.</p>
+<p>The drawings in the learning units are teaching samples generated by the tool, not drawings of any real plant.</p>
+<div class="warn">
+  <b>Learning and work are separate.</b> Answers are computed from the sample drawings and a wrong answer has no consequence.
+  The explanations have not been confirmed by a process safety expert; they are for learning and do not replace your
+  site's procedures. An isolation plan for real work must be approved by a competent person.
+</div>
+
+<h3>Overview</h3>
+<p><b>Not sure what to do next? Go to Overview.</b> It lists the whole flow in six steps (drawing, confirm the CAD reading,
+health check, send to the isolation module, clear the blocking items, export the plan) with where each step stands: done, to do, or not possible yet.
+The big button at the top is the next step; Send it over sends the drawing in the editor straight to the isolation module.
+The health check and blocking-items steps can be opened for the detail; clicking a line takes you to that object.</p>
+<p>The full flow is:</p>
+<pre>Draw (or import, or draft from CAD) → health check → isolation plan → export → review by a competent person</pre>
+
+<h2 id="install">Install</h2>
+<h3>Desktop app (Windows, macOS)</h3>
+<p>Download the installer from the project's <a href="https://github.com/DravenYe/OpenPnID/releases">Releases page</a>:
+<code>…-windows-x64-setup.exe</code> for Windows, <code>…-macos-arm64.dmg</code> for Macs with Apple silicon, <code>…-macos-x64.dmg</code> for Intel Macs.</p>
+<ul>
+  <li><b>Windows:</b> run the installer. It is not code-signed yet, so Windows may show “Windows protected your PC”: choose <i>More info → Run anyway</i>. No administrator rights are needed.</li>
+  <li><b>macOS:</b> open the <code>.dmg</code> and drag OpenPnID into Applications. The first time, right-click the app and choose <i>Open</i> (it is not signed yet).</li>
+</ul>
+
+<h3>With Python</h3>
+<p>Needs Python 3.11 or later. In a terminal:</p>
+<pre><code>git clone https://github.com/DravenYe/OpenPnID
+cd OpenPnID
+pip install -e .</code></pre>
+<p>Optional: to open or write DWG directly (DXF needs nothing extra), install LibreDWG, e.g. <code>brew install libredwg</code> on a Mac. Without it, save the drawing as DXF in your CAD program.</p>
+
+<h2 id="start">Start and stop</h2>
+<p><b>Desktop app:</b> start OpenPnID like any program; your browser opens on the start page. Starting it again while it runs just opens the browser on the running one.
+To stop it, click <b class="ui">Quit OpenPnID</b> at the top right of the start page (on Windows you can also close its console window).</p>
+<p><b>From a terminal:</b> run <code>openpnid</code>. The browser opens on <code>http://127.0.0.1:5170</code>. Stop it with <code>Control + C</code> in that terminal.
+<code>openpnid --no-open</code> starts it without opening the browser; <code>openpnid --port 5199</code> uses another port.</p>
+<p>Your work (autosave, isolation plans) is kept in the folder <code>OpenPnID</code> in your home folder, or where the environment variable <code>OPENPNID_HOME</code> points. Run from a clone of the repository with <code>python -m suite</code>, it goes to <code>out/</code> as before.</p>
+<p><b>Nothing is lost when you close it.</b> The editor saves the drawing after every change. Next time, if you left a drawing half done, a bar at the bottom asks “The drawing you left half done…”:
+<b class="ui">Carry on</b> brings it back (without the undo history), <b class="ui">No thanks</b> leaves it, <b class="ui">Later</b> hides the bar for now. Nothing is restored unless you say so.</p>
+<p><b>Language:</b> the top bar has a language button — <b class="ui">English</b> on the Chinese interface, <b class="ui">中文</b> on the English one. It switches at once, without reloading and without losing work, and is remembered.
+It changes the tool's own words: buttons, messages, the lists and PDF you export, the words the isolation module writes on its drawing, and which user guide the User guide link opens.
+What is yours stays as it is: text on the drawing, tags, names you typed.</p>
+<div class="tip">
+  OpenPnID runs on your own computer only; drawings are not uploaded anywhere. To keep a version, save the project or export files.
+</div>
+<p><b>Recording actions (for timing studies):</b> set the environment variable <code>OPENPNID_ACTION_LOG=path</code> before starting, and the editor writes every change and download to that file, one line each. Without it nothing is recorded.</p>
+
+<h2 id="trial">Walk through the sample</h2>
+<p>The editor opens on the <b>DEXPI 2.0.1 reference P&amp;ID</b>, the official example drawing of the DEXPI specification
+(© DEXPI e.V., CC BY 4.0). It is a small unit with a tank, two pumps, two heat exchangers and their instruments — safe to try anything on; every change can be undone.</p>
+
+<h3>Step 1: open the editor</h3>
+<p>Click <b class="ui">P&amp;ID editor</b> at the top. On the left is the symbol library, in the middle the drawing, on the right Properties and Health check.</p>
+<img src="user-guide-img/editor.jpg" alt="The editor: symbol library on the left, drawing in the middle, properties on the right">
+<p>The two buttons under Samples open the same plant in its two formats: <b class="ui">DEXPI reference</b> (DEXPI 2.0.1 XML, the one you see) and <b class="ui">C01 (Proteus)</b> (DEXPI 1.3 reference P&amp;ID C01 in Proteus XML).</p>
+
+<h3>Step 2: look at an object</h3>
+<p>Click pump P4712. Properties shows its class (ReciprocatingPump), its DEXPI attributes (capacity, head, power …), its nozzles and the pipe segments connected to them. Click a pipe to see its line number, fluid, size and piping class. Change a value and click <b class="ui">Save to drawing and DEXPI</b>; <b class="ui">↶ Undo</b> takes it back.</p>
+
+<h3>Step 3: the health check</h3>
+<p>Click <b class="ui">Health check</b> on the right. It tells you whether the drawing is good enough, and what is missing.</p>
+<img src="user-guide-img/check.jpg" alt="The health check on the reference P&amp;ID">
+<p>Judge by purpose offers two questions. <b class="ui">Is this valid DEXPI</b> asks only whether the drawing stands as DEXPI:
+a component number repeated in different segments (the reference drawing numbers five components C1, because DEXPI numbers them within their segment) and an off-page connector without a number are “Major” notes, not blockers; two pieces of equipment or instruments with one tag still block.
+<b class="ui">Can it support isolation plans and permits</b> is stricter: every valve that may have to be closed needs a tag unique on the sheet, off-page connectors need numbers, and the two cases above block.</p>
+<p>The verdict sits on three measurements: symbols (can everything be drawn), topology (is everything connected), tags (can everything be named). Below them is the list of what to fix; click a line to go to the object.
+With more than 40 lines, the list ends with “… N more” and <b class="ui">Show all</b>, which stays open until you change the question.</p>
+<p>When the drawing has hand valves, spectacle blinds, check valves or safety valves without tags, <b class="ui">Tag untagged valves</b> appears with the count. It numbers them by the line they sit on — letters, line number, sequence:
+V for hand valves, LB for spectacle blinds, CK for check valves, SV for safety valves, e.g. V-P6023-01 — top to bottom and left to right along the line, after the numbers already there.
+These numbers are the tool's, not the plant's: each valve gets the note “numbered by the tool, to be checked on site” in its properties, and typing a tag by hand removes the note. Control valves are left alone (their tag follows the instrument loop), and so are valves on lines without a line number. It is one step you can undo.</p>
+<p>The check also follows the flow: from equipment nozzles, off-page connectors and funnels it works out which way each pipe runs. A one-way component (check valve, safety valve, flow element) installed against the flow is reported; click the line, then <b class="ui">Reverse</b>. Pipes drawn against the flow are reported together, with <b class="ui">Align with flow</b> to turn them all at once.
+Objects that have ended up off the sheet are reported with <b class="ui">Bring onto sheet</b>, which moves them to the nearest place inside the frame and selects them.</p>
+
+<h3>Step 4: make an isolation plan</h3>
+<p>Click <b class="ui">Go to isolation plan →</b> in the top bar. The drawing in the editor (with its picture) goes straight to the isolation module and the page switches there; nothing to export or choose.
+If the isolation module already holds points you placed by hand, you are asked first, because a new drawing replaces them.</p>
+<ol>
+  <li>In <b class="ui">Scope</b> choose the equipment to work on, e.g. P4712.</li>
+  <li>In <b class="ui">Work type</b> choose what the work is, e.g. opening the process system.</li>
+  <li>The boundaries to every energy source are worked out at once; place isolation points by clicking objects on the drawing (section 8).</li>
+</ol>
+<img src="user-guide-img/eip.jpg" alt="An isolation plan for P4712">
+<p><b class="ui">← Back to modeling</b> at the top left goes back to the editor; <b class="ui">Show in modeling</b> on an isolation point's card goes back and selects its valve, for example to add a tag.
+The button only exists in the full suite. With the editor alone, export <b class="ui">Proteus XML</b> and <b class="ui">SVG</b> and load them in the isolation module with <b class="ui">Replace…</b> (both files together).</p>
+
+<h3>Step 5: export</h3>
+<p>In the editor's top bar: <b class="ui">DEXPI XML</b>, <b class="ui">Proteus XML</b>, <b class="ui">PDF</b>, <b class="ui">DXF</b>, <b class="ui">SVG</b>, <b class="ui">Lists xlsx</b> (see the table in section 9).
+In the isolation module, <b class="ui">Export drawing / lists / JSON</b> downloads the annotated drawing, the isolation list and the plan file. That is the whole flow.</p>
+
+<h2 id="import">Draft from a CAD drawing (experimental)</h2>
+<div class="warn">
+  <b>Experimental and frozen.</b> A CAD file holds lines and text, not “what is connected to what”. The tool infers the rest,
+  so it makes mistakes and lists everything it is unsure of for a person to answer. Drafting from CAD gets bug fixes only; no new recognition rules are added.
+  An isolation plan concerns people's safety: it must be checked by a competent person, never used straight from the tool.
+</div>
+
+<h3>Try it on a synthetic sample first</h3>
+<p>From a clone of the repository, make the practice drawing (an invented process):</p>
+<pre><code>PYTHONPATH=examples python examples/cad_demo.py</code></pre>
+<p>This writes <code>out/cad-demo/U100-PID-01.dxf</code> (the drawing) and <code>out/cad-demo/映射.json</code> (how to read it).</p>
+<ol>
+  <li>In the editor click <b class="ui">Draft from CAD…</b> and choose <code>U100-PID-01.dxf</code>.</li>
+  <li>The “how to read this drawing” window opens. Click <b class="ui">Load mapping…</b> at the bottom left and choose <code>映射.json</code>; the window fills itself in.</li>
+  <li>Click <b class="ui">Start rebuild</b> (or <b class="ui">Cancel</b> to leave the window).</li>
+</ol>
+<img src="user-guide-img/mapping.jpg" alt="The how-to-read-this-drawing window">
+<p>The right side switches to <b class="ui">To confirm</b>: everything the tool was unsure of, those that affect connections first.</p>
+<img src="user-guide-img/review.jpg" alt="The question list">
+<ol>
+  <li>Open “Pipe destination unknown” and click one; the drawing jumps there.</li>
+  <li>Type where the line goes, e.g. “to vent header”, and press Enter. The question is answered and the next one opens.</li>
+</ol>
+<p>How to answer each kind of question: <a href="#review">the question list</a>.</p>
+
+<h3>Your own drawing</h3>
+<p>Click <b class="ui">Draft from CAD…</b> and choose a DWG or DXF. The tool does not know how your set of drawings is drawn, so you tell it once per set; it remembers.</p>
+<table>
+  <tr><th>In the window</th><th>Meaning</th><th>How to fill it in</th></tr>
+  <tr><td>Sheets</td><td>A file often holds several drawings</td><td>Choose the one to work on; one at a time</td></tr>
+  <tr><td>Legend sheet</td><td>The sheet where the set draws its own symbols</td><td>A sheet whose title says legend is chosen for you. With a legend, symbols are recognised far better</td></tr>
+  <tr><td>What the blocks are</td><td>What each kind of block in the file stands for</td><td>Choose from the legend. Instrument circles are instrument bubbles; flow arrows and the like are notes that are not read; leave “undecided” if you don't know</td></tr>
+  <tr><td>Which linetypes are not pipes</td><td>Signal and tracing lines usually have their own linetypes</td><td>All ticked by default. Untick only if pipes themselves are dashed</td></tr>
+  <tr><td>Which layers hold pipes</td><td>The layers pipes are drawn on</td><td>At least one. The layer with the most lines usually is</td></tr>
+  <tr><td>Loose bowtie / spectacle blind / trapezoid reducer reads as</td><td>What symbols drawn as loose lines are</td><td>Follow the legend. If it does not tell gate from globe valves, choose the general straightway valve</td></tr>
+  <tr><td>Line crossings</td><td>Tick when the legend breaks crossings that are not joined</td><td>Unbroken crossings then become questions</td></tr>
+  <tr><td>Piping class format</td><td>The class written by a line, e.g. 5H2</td><td>Can be left empty; filled in, it removes some false line ends</td></tr>
+  <tr><td>Tag, line number and off-page drawing number formats</td><td>The pattern of the text, as regular expressions</td><td>Use the defaults or ask someone who writes regular expressions. Getting these right removes many questions</td></tr>
+</table>
+<div class="tip">
+  <b class="ui">Load mapping…</b> loads settings someone else wrote. When done, click <b class="ui">Start rebuild</b>. Wrong settings are no problem: import again and change them; answers are kept.
+</div>
+<p><b>Check against a pipe table (optional).</b> With the design contractor's pipe table, add <code>"pipe_table": "pipes.csv"</code> to the mapping file (relative to the DXF, CSV or Excel, with columns for line number, from and to).
+After the rebuild, where the table joins two lines or a line to equipment and the drawing does not, it becomes a question. The table only raises questions; it never changes the drawing. It can only be set in the mapping file for now.</p>
+<p><b>Equipment classes from an equipment list (optional).</b> <code>"equipment_table": "equipment.csv"</code>, or a list of files (columns tag and name): a listed tag gets the equipment class its name ends with — “…reflux drum” a vessel, “…aftercooler” a heat exchanger. Candidate boxes still count only once you click <b class="ui">Use candidate box</b>.</p>
+<p><b>The second drawing of the same plant needs no setup.</b> The last reading (blocks, pipe layers, tag and line number formats) is reused when more than half of the new drawing's blocks are known and the pipe layers match; the window says whose reading it reused. Sheets and legend are always yours to choose.</p>
+
+<h3>Is the result right?</h3>
+<p>At the top of the To confirm pane, three views:</p>
+<ul>
+  <li><b class="ui">Overlay</b>: the original under the rebuilt drawing. The usual one.</li>
+  <li><b class="ui">CAD original</b>: the original only.</li>
+  <li><b class="ui">Rebuilt</b>: only what the tool read.</li>
+</ul>
+
+<h2 id="review">The question list</h2>
+<p>Two groups: those that affect connections first, names only after.</p>
+<div class="warn">
+  <b>Box the equipment first.</b> Equipment without a box is read as pipes, which causes a flood of false questions and can cause false connections.
+  When the top says that n pieces of equipment are not boxed yet, do those first; most other questions often disappear.
+</div>
+
+<h3>Boxing equipment</h3>
+<ol>
+  <li>Open “Box equipment first: tag with no symbol” and click one.</li>
+  <li>If there is an orange dashed box, check it, choose the equipment type and click <b class="ui">Use candidate box</b>.</li>
+  <li>With no box, or a wrong one, click <b class="ui">Draw box</b> and drag the equipment's extent on the drawing.</li>
+  <li>A tag in an off-page box with a drawing number beside it is equipment on another drawing; click <b class="ui">Seen, leave it</b>.</li>
+</ol>
+<p><b class="ui">Box equipment</b> is always available too.</p>
+
+<h3>How to answer each kind of question</h3>
+<table>
+  <tr><th>Question</th><th>What it means</th><th>How to answer</th></tr>
+  <tr><td>Box equipment first: tag with no symbol</td><td>A tag with nothing matched on the drawing</td><td>Box the equipment; if it is not equipment, “Seen, leave it”</td></tr>
+  <tr><td>Several fluids in one stretch</td><td>No valve between them, yet several fluids meet. A wrong join, or a real one</td><td>Look at the drawing. Fix the line if wrong; if real, “Seen, leave it”</td></tr>
+  <tr><td>Unbroken crossing: joined?</td><td>Two lines cross and the drawing does not break either</td><td>Connected or Not connected. Signal lines drawn solid cause this too</td></tr>
+  <tr><td>Pipe destination unknown</td><td>A line ends here</td><td>Type where it goes; or it really joins the symbol next to it; or it joins another loose end (e.g. across an orifice); or it is not a pipe: remove it</td></tr>
+  <tr><td>Symbol not on a pipe</td><td>No pipe next to a symbol</td><td>Set its type, or “Seen, leave it”</td></tr>
+  <tr><td>More pipes than ports</td><td>e.g. a valve with three lines</td><td>Usually a short line nearby was not recognised; deal with that line</td></tr>
+  <tr><td>Valve connected on one side only</td><td>A pipe on one side; something drawn right next to the other (a blind, a flange, another symbol) that was probably not recognised</td><td>Look; fix that symbol or line. If nothing should follow the valve (drain, vent), “Seen, leave it”</td></tr>
+  <tr><td>Exchanger needs shell and tube</td><td>The drawing cannot tell; left alone, a false path runs through the exchanger</td><td>Choose shell or tube for each connection; ask a process engineer if unsure</td></tr>
+  <tr><td>Block not mapped</td><td>Left “undecided” in the mapping</td><td>Set its type</td></tr>
+  <tr><td>Loose symbol not recognised</td><td>A symbol made of loose lines</td><td>Set its type</td></tr>
+  <tr><td>Line loose at both ends</td><td>A line with both ends open, left out</td><td>Confirm it goes. Look carefully at long ones: they may be real pipes</td></tr>
+  <tr><td>Off-page box has no direction</td><td>The box does not say from or to</td><td>Confirm after looking</td></tr>
+  <tr><td>Off-page box says signal</td><td>The box says e.g. “interlock signal from”; the line is probably a signal line. Until answered it is drawn as a pipe. A signal box no line reaches is neither drawn nor asked</td><td>Signal line: it and the box leave the drawing. Really a pipe: keep it</td></tr>
+  <tr><td>Pump or compressor line with no valve read</td><td>From a pump or compressor to the next equipment or off the sheet, no valve was read. Nearly every pump has block valves, so one was probably missed. Asked once the equipment is boxed</td><td>Look. Fix the symbol's type if a valve was missed; if there really is none, “Seen, leave it”</td></tr>
+  <tr><td>No check valve read near pump or compressor</td><td>None of its lines has a check valve read</td><td>Look; fix a valve read as something else, or “Seen, leave it”</td></tr>
+  <tr><td>The pipe table joins two lines that the sheet does not</td><td>Only with a pipe table. Both line numbers were read, but the rebuilt drawing does not join them</td><td>Answer nearby loose ends, crossings and unknown symbols first; often that joins them. Really apart (or the table is out of date): “Seen, leave it”. The tool never joins them for you</td></tr>
+  <tr><td>The pipe table takes a line to equipment that the sheet does not reach</td><td>Only with a pipe table. The equipment is boxed, the line does not reach it</td><td>As above. A box drawn too small also causes this</td></tr>
+  <tr><td>Fluid code not in legend</td><td>The code in a line number is not in the legend table; perhaps misread</td><td>Confirm after looking</td></tr>
+  <tr><td>Tag has two candidates</td><td>Two symbols are equally close to a tag</td><td>Type the right tag</td></tr>
+  <tr><td>Line number with no pipe</td><td>No line near the line number text</td><td>Confirm after looking</td></tr>
+  <tr><td>No tag</td><td>The drawing has none</td><td>Type the tag, or mark as seen in bulk</td></tr>
+  <tr><td>No line number</td><td>This stretch has none on the drawing</td><td>Type the line number, or in bulk</td></tr>
+</table>
+
+<h3>In bulk, and keys</h3>
+<ul>
+  <li>Questions that allow it have tick boxes: <b class="ui">Select all</b>, then <b class="ui">Mark selected as seen</b> or <b class="ui">Remove selected</b>.</li>
+  <li>One stretch of pipe needs its line number once: tick one, <b class="ui">Same stretch</b>, type the number, <b class="ui">Fill selected</b>.</li>
+  <li><code>J</code> next question, <code>K</code> previous.</li>
+  <li>Questions that affect connections cannot be done in bulk; look at each. Long stray lines neither: they may be real pipes.</li>
+</ul>
+
+<h3>Only what one job needs</h3>
+<p>A whole drawing may raise a hundred or two questions, but an isolation plan for one piece of equipment needs only those around it. Choose it in <b class="ui">Equipment to work on</b> above the list,
+and as Scope <b class="ui">Up to the first valve</b> or <b class="ui">Up to the second valve (double block)</b>: the list shows only what this job needs, nearest first. Untick <b class="ui">Only what this job needs</b> for the whole drawing again. Each question says how many valves away from the equipment it is.</p>
+<ul>
+  <li><b>Needed:</b> questions affecting connections; missing tags of valves that can be closed by hand (the plan names them); a line number once per continuous stretch, and only where the plan reads from it.</li>
+  <li><b>Not needed now:</b> other names, still listed and marked as not needed this time.</li>
+  <li><b>The scope errs on the large side.</b> Unanswered crossings count as joined; valves with open questions, unknown components, check valves, safety valves and control valves do not count as a valve; open line ends are not guessed. So answering one connection can widen the scope and add questions — that is expected.</li>
+  <li>Equipment not yet boxed: boxing it is the first question.</li>
+</ul>
+
+<h3>Answered wrongly?</h3>
+<p>Open “Answered” at the bottom of the list and click <b class="ui">Undo</b>. <b class="ui">Undo all “Seen, leave it”</b> takes all of those back. Answers that no longer point at anything after the drawing changed are listed as expired; delete them.</p>
+<p>“Seen, leave it” only puts a question aside; it is not solved, and the health check still counts it. <b class="ui">Download record</b> saves the answers as a file.</p>
+<div class="warn">
+  Answering rebuilds the drawing, so <b>hand changes made on the drawing afterwards are lost</b>. Answer the list first, then edit by hand. You are asked before it happens.
+</div>
+
+<h3>Filling in from a valve or equipment list</h3>
+<p>With an Excel valve or equipment list, click <b class="ui">Fill from list…</b> and choose the <code>.xlsx</code>. The first row is the header and needs a tag column; valve type, nominal size, fluid and remarks are used if present.
+Rows are matched to the drawing by tag, and a window reports:</p>
+<ul>
+  <li><b>Symbol types recognised</b>: symbols the drawing could not identify get the type in the list.</li>
+  <li><b>Actuators added</b>: the list says control valve, so isolation treats it as one.</li>
+  <li><b>List and drawing disagree, nothing changed</b>: type or size differ; which is right needs checking on site, so neither is touched.</li>
+  <li><b>In the list but not on the drawing</b>, <b>on the drawing but not in the list</b>: tags written differently, or missing.</li>
+</ul>
+<p>What the drawing already has is never overwritten; the list only fills gaps. One <b class="ui">↶ Undo</b> takes it all back. It matches by tag only, so <b>valves without a tag on the drawing cannot be filled</b>; give them tags in the question list.</p>
+
+<h2 id="check">Checking accuracy with an expert</h2>
+<p>How much did the tool read right? Someone has to judge. <b class="ui">Check against answers</b> enters this mode, <b class="ui">Back to list</b> leaves it.</p>
+<h3>Symbols</h3>
+<p>Yellow dots are not yet checked. Click once for right (green), again for wrong (red), again to clear. For a symbol the tool missed, choose the type in the drop-down and click the empty spot (blue). When done, <b class="ui">This sheet is checked</b>.</p>
+<h3>Connections</h3>
+<p>Choose <b class="ui">Connections</b>. A stretch is continuous pipe including tees, up to valves, equipment and the like. Click one, it turns red; check what it connects, then <b class="ui">Right</b> or <b class="ui">Wrong</b>; the next one follows. For one the tool missed, <b class="ui">Add a missed connection</b> and click the two objects.</p>
+<p>While anything is left unchecked, the figures shown do not count.</p>
+<h3>Asking someone without the tool</h3>
+<ol>
+  <li><b class="ui">Export for engineer</b> downloads a zip: instructions, an annotated drawing, a checklist, and the drawing as DWG and PDF.</li>
+  <li>Send it; they fill in the checklist following the “read me first” page.</li>
+  <li>When it comes back, <b class="ui">Read back checklist</b> shows the real accuracy.</li>
+</ol>
+<div class="warn">Drawings are often confidential or may not be passed to third parties. Make sure the recipient is allowed to see them before sending.</div>
+
+<h2 id="eip">The isolation module</h2>
+<div class="warn">
+  <b>A demonstration and an aid.</b> It shows that a standard DEXPI drawing can carry an HSG 253 isolation analysis. Its boundaries, points and grades are not a plan to be carried out as they stand:
+  the rule set has not been checked against a real project, and the drawing does not say whether a valve can be locked, whether a drain empties the line, or what energy remains.
+  <b>Any plan must be reviewed and approved by a competent, qualified engineer under your site's procedures before isolation is done.</b>
+</div>
+<p>The method follows HSG 253; <b class="ui">HSG 253 methodology</b> at the top left explains it in full.</p>
+<h3>Loading a drawing</h3>
+<p>It opens with DEXPI reference P&amp;ID C01. From the editor, <b class="ui">Go to isolation plan →</b> sends the current drawing. Otherwise <b class="ui">Replace…</b> and choose a Proteus XML with its SVG (both together; without the SVG the plan is computed but there is no annotated drawing).
+When the drawing continues on another sheet, <b class="ui">+ Adjacent sheet</b> loads it; off-page connectors are paired by the other sheet and connector they name, otherwise by line number. A new drawing replaces the current plan; save it first.</p>
+<h3>Making a plan</h3>
+<ol>
+  <li><b class="ui">Scope</b>: the equipment to work on; several are allowed.</li>
+  <li><b class="ui">Work type</b>: sets the minimum isolation standard; choose what the work really is.</li>
+  <li>Isolation points: click an object on the drawing to add one, a pipe segment for a physical disconnection; on a point's card change the method or delete it.</li>
+  <li>Energy release: depressurising, draining and the criteria — cutting off is not the same as no energy left.</li>
+  <li>Blocking items and checks: what does not meet the requirements yet; the plan is complete when they are all cleared. Equipment with no pipe at all blocks; equipment with some nozzles unconnected gets a warning naming them (instrument nozzles do not count) — a spare or blinded nozzle is checked on site, otherwise a line may be missing.</li>
+  <li>Energy source boundaries show which sources are cut off; for alternatives, <b class="ui">Adopt</b>.</li>
+</ol>
+<h3>Saving and exporting</h3>
+<p><b class="ui">Save</b> and <b class="ui">Save as…</b> save the plan; <b class="ui">Export drawing / lists / JSON</b> downloads everything (on an English page, the words on the annotated drawing are English). The rule set is under <b class="ui">⚙ Settings</b>.</p>
+<h3>After a drawing revision</h3>
+<p>Load the new revision with <b class="ui">Replace…</b>, then choose the existing plan in the plan drop-down. Every object the plan rests on (scope, the paths to each energy source, each point's valve) is looked up by PersistentID on the new drawing and compared; the result is in the drawing-change warnings:</p>
+<ul>
+  <li><b>Yellow, “nothing changed”:</b> the changes are elsewhere; the boundaries have been recomputed on the new drawing.</li>
+  <li><b>Red, listing changed objects:</b> e.g. a valve type changed, or a pump no longer connected to a valve. Points on those objects are reported one by one and must be confirmed again.</li>
+  <li><b>Red, “cannot check one by one”:</b> objects without PersistentID, or a plan saved by an older version; the whole plan has to be checked again. The reason is given.</li>
+</ul>
+<p>Once confirmed, <b class="ui">Save</b>. To see what changed between two revisions without a plan:</p>
+<pre><code>openpnid-cli diff old.xml new.xml</code></pre>
+<p>It lists removed, added, reconnected, changed and merely moved objects. Objects without PersistentID are matched by tag or by their nozzles and marked so; what cannot be matched is listed, not guessed. <code>--json</code> writes it for other programs.</p>
+<div class="warn">
+  Without tags, a point can only show “no tag”, and a permit cannot say which valve to close; add tags from the valve list or the tags on site.
+  Pressures and temperatures shown come from the process flow diagram, are operating not design values, and need checking.
+</div>
+
+<h2 id="draw">Drawing and export</h2>
+<p>You can also draw from scratch:</p>
+<ul>
+  <li><b>Projects and sheets:</b> the editor holds a project of one or more sheets. The tabs under the drawing switch sheets; <b class="ui">New…</b> or the <b class="ui">＋</b> next to the tabs adds a blank sheet (drawing number, title, size A0–A3; numbers default to PID-001, PID-002 …, unique in the project). Each sheet has its own undo history. <b class="ui">Delete sheet</b> removes the current sheet after asking, and cannot be undone; one sheet always remains. The project name at the far left can be clicked to rename it.</li>
+  <li><b>Project files:</b> <b class="ui">Save project</b> saves all sheets in one <code>.openpnid.json</code> file; <b class="ui">Open project…</b> opens one (with a fresh undo history; a wrong file changes nothing); <b class="ui">New project…</b> starts a project with one blank sheet, after asking. The autosave keeps the whole project.</li>
+  <li><b>Off-page pairing:</b> right of the sheet tabs, “Off-page: paired N · battery limits M”. A “to-X” connector on one sheet pairs with “from-X” on another (connector numbers too); without a partner it is a battery limit; a name used twice cannot pair and is shown in red. Click for the detail.</li>
+  <li><b>Exporting a set:</b> <b class="ui">Set PDF</b> is every sheet, one per page; <b class="ui">Set lists</b> is the equipment, line, valve and instrument lists of all sheets with the drawing number on each row; <b class="ui">Set DEXPI</b> is a zip with a DEXPI XML and a Proteus XML per sheet, paired connectors naming each other's sheet.</li>
+  <li><b>Unit templates:</b> <b class="ui">Unit templates…</b> offers four typical units — a centrifugal pump pair (duty and standby, with valves, strainer, check valve, drain and gauge, optional flow control), a shell-and-tube exchanger (optional temperature control), a tank with fill and draw-off (vent, drain, level instrument, optional nitrogen blanket and level control), and a column overhead condenser and reflux. Fill in unit number, from and to, fluid, class, line number and size, then <b class="ui">Place on sheet</b> and click where it goes. The placed unit is ordinary drawing: move, edit, delete, one undo. Templates are YAML files in <code>openpnid/templates/</code>.</li>
+  <li><b>Title block:</b> <b class="ui">Title block…</b>, or click the drawing number at the top: drawing number, title, owner, project, project number, plant, revision, scale, date, sheet, and designed, checked, reviewed, approved. The top row of the title block prints project, project number and owner. The drawing number cannot be empty.</li>
+  <li><b>Placing symbols:</b> click a symbol in the library, then the drawing. With the tag field in the top bar empty, equipment continues the tags already on the drawing (P-101 → P-102); a class not yet on the drawing starts at 101 with the tool's own letters (P pumps, C compressors and fans, E exchangers, T columns, V vessels, F furnaces, S filters and separators, M mixers, X others — the tool's convention, not a standard). Hand valves and control valves are numbered separately. A tag already on the drawing is refused.</li>
+  <li><b>Control valves:</b> select a valve and, under Actuator, <b class="ui">Add an actuator (make it a control valve)</b>. The actuator's tag is the valve's tag plus -YC and follows when you rename the valve (one numbered on purpose is left alone); it is kept in the data, not written on the drawing. <b class="ui">Remove the actuator</b> takes it off. An actuator placed from the library within 20 mm of a valve fits itself to it. Only a valve with an actuator can be driven by an instrument in the DEXPI export.</li>
+  <li><b>Rotating:</b> <b class="ui">Rotate</b> or R turns the selection 90° anticlockwise, Shift+R clockwise; connected pipes follow the nozzles.</li>
+  <li><b>Pipes:</b> click two ports (the small blue circles) one after the other. The new segment takes line number, fluid, DN, class and insulation (written like H.40) from Defaults for new pipes in Properties; the line table can change many at once later. Pipes run with the flow whichever end you click first: from an outlet (pump discharge, equipment outlet, incoming off-page connector, valve outlet) to an inlet. Where neither end says (tees, nozzles you added), the first click is the start. Single-port parts (blind flange, breather valve, vent) turn to face the pipe. A port that already has a pipe hides its circle; clicking the middle of a small part selects it.</li>
+  <li><b>Line jumps:</b> where two pipes cross without joining, every output draws a small arc. If both lines bend right at the crossing, no arc can be drawn; the health check reports it and you move one line a few millimetres. DEXPI files do not record the arcs; they are worked out from the geometry, for imported files too.</li>
+  <li><b>Symbol library:</b> Common at the top (gate, globe, control, ball, butterfly, check and safety valves, spectacle blind, reducer, tee, strainer, centrifugal pump, tank, vessel, exchanger, column), then all symbols by DEXPI class. The search takes English or Chinese names, DEXPI class names and tags on the drawing (click a tag to go there).</li>
+  <li><b>Inserting into a pipe:</b> drag a valve or in-line fitting from the library onto a pipe, or click the symbol then the pipe. It sits on the line facing the flow, the pipe splits in two with the same line number, fluid, size and class, and the valve takes the line's size and class if it has none. A valve already on the drawing and not connected can be dragged onto a pipe too. While you hold it, the pipe it would go into turns orange and the status bar names the line; where two lines cross or overlap you are asked which one.</li>
+  <li><b>Reducers:</b> inserted into a pipe, a reducer asks for its small end; the outlet side's pipes and valves of the old size follow, up to the next tee, equipment, reducer or connector.</li>
+  <li><b>Pneumatic control valve:</b> in Common, a globe valve with its actuator in one: exported as GlobeValve, ActuatingSystem and OperatedValveReference.</li>
+  <li><b>Branches:</b> click a pipe, <b class="ui">Branch off this line</b>, click where the tee goes, then the port the branch goes to. Clicking the new tee itself is ignored; if the connection cannot be made, you are told why.</li>
+  <li><b>Properties:</b> click an object, change it under <b class="ui">Properties</b>, click <b class="ui">Save to drawing and DEXPI</b>.</li>
+  <li><b>Reverse:</b> a check valve, safety valve or flow element installed backwards: select it, <b class="ui">Reverse</b> swaps inlet and outlet and turns its pipes. On a selected pipe it reverses that segment. Angle valves cannot be reversed; delete and insert again. <b class="ui">Flip</b> only mirrors the picture.</li>
+  <li><b>Editing:</b> <b class="ui">↶ Undo</b>, <b class="ui">↷ Redo</b>, <b class="ui">🗑 Delete</b>, <b class="ui">Flip</b>, <b class="ui">Reverse</b>. Every change on the drawing can be undone, opening a sample included. Importing, drafting from CAD and restoring the autosave start a new history.</li>
+  <li><b>Several at once:</b> Shift+click adds or removes; drag a box on an empty spot to select what is inside; Ctrl+A selects everything. Delete, arrow keys (2.5 mm, with Shift 10 mm), Ctrl+D, Ctrl+C / Ctrl+V then act on all, each one undo step. Copies keep attributes and continue tags. Deleting ten or more at once asks first. While you type in a field, Delete and Ctrl+A belong to the field — also after the page redraws the field — until you click the drawing again.</li>
+  <li><b>Off the sheet:</b> objects cannot be dragged off the sheet; dropped past the edge they stop inside the frame. Older drawings with objects off the sheet get <b class="ui">Bring onto sheet</b> in the health check.</li>
+  <li><b>Small windows:</b> <b class="ui">◧ Symbols</b> and <b class="ui">Properties ◨</b> at the ends of the status bar ([ and ]) fold the side panes away.</li>
+  <li><b>Shortcuts:</b> <b class="ui">Shortcuts</b> or ? lists them: Ctrl+Z / Ctrl+Y undo and redo, R rotate, M flip, N note, T tables, Esc cancel what you are placing. The window closes with <b class="ui">Close</b>.</li>
+  <li><b>Tables:</b> <b class="ui">Tables</b> (or T) opens the equipment, line, valve and instrument tables under the drawing — the same data as the drawing, in both directions. Edit cells (changed ones turn yellow); tick rows (the same selection as on the drawing), choose a column and value, <b class="ui">Fill ticked rows</b>; then <b class="ui">Save changes</b>, one undo step. If one change is not allowed (a duplicate tag), nothing is changed and your edits stay to fix; <b class="ui">Discard</b> drops them. Clicking a row selects it on the drawing. <b class="ui">Locate</b> goes to the ticked row's object and opens its properties (offering to bring it back first if it is off the sheet); <b class="ui">Delete ticked</b> deletes the objects of the ticked rows, e.g. a bubble you cannot click on the drawing.</li>
+  <li><b>View sets:</b> <b class="ui">All</b>, <b class="ui">Process</b>, <b class="ui">Utilities</b>, <b class="ui">Isolation</b>, <b class="ui">Instruments</b>.</li>
+  <li><b>Zoom:</b> <b class="ui">−</b>, <b class="ui">+</b>, <b class="ui">Fit</b>, <b class="ui">1:1</b> at the bottom.</li>
+  <li><b>Instruments:</b> open Place an instrument bubble, type the tag, <b class="ui">Place on sheet</b>. A tag such as FIC-101 or PDIT-203 is split into first letter, modifier and succeeding letters with their meaning (from <code>docs/ISA5.1-HGT20505-仪表代号速查表.md</code>, a quick reference, not the standard), and field or control room is preselected: control, alarm or record letters mean control room. Both are the tool's rules of thumb and can be changed.</li>
+  <li><b>Nozzles:</b> select equipment; Nozzles lists each nozzle with number, type, side and what it connects to. <b class="ui">Add nozzle (click the outline)</b>, then click the edge of the equipment where it goes; it is an instrument nozzle by default. Unconnected nozzles can be deleted. Under Flow choose In or Out for nozzles you added, so the flow check can follow them; built-in nozzles (pump suction and discharge, inlet and outlet) already say it.</li>
+  <li><b>Wiring instruments with two drags:</b> drag from a pipe, nozzle or in-line element onto a bubble to make it the sensing point (a solid measuring line); drag from a bubble onto a valve or its actuator to make it what the instrument drives (a dashed signal line; an actuator is added if needed).</li>
+  <li><b>Notes:</b> <b class="ui">Note</b> (or N), then click where it goes. In Properties: Text (several lines, Ctrl+Enter to save), Number (1 gives “Note 1: …” on an English export), text height. About links the note to the objects it explains — choose one and <b class="ui">Add</b>; they light up in purple when the note is selected. Exported as DEXPI Note with ReferencedNotes. <b class="ui">Delete this note (Delete key)</b> removes it.</li>
+  <li><b>Interlocks:</b> tick <b class="ui">Interlock (diamond)</b> when placing a bubble for the ISA interlock diamond (exported as ProcessSafetyFunction). Signal lines run from instrument to interlock, interlock to interlock, incoming trip signal to interlock and interlock to valve. Voting (2oo3) draws a voting box between the inputs and the interlock; SIL takes the safety level. A trip such as stopping a pump: <b class="ui">Add electrical action…</b> on the interlock (exported as ActuatingElectricalFunction); <b class="ui">Delete this electrical action (Delete key)</b> removes it. The health check reports interlocks without inputs or outputs. Design notes: <code>docs/联锁-设计.md</code> (Chinese).</li>
+  <li><b>Where an instrument measures:</b> select the bubble and, under Wire, choose the <b class="ui">Sensing point</b>; when it is equipment, also the <b class="ui">Sensing nozzle</b>. Pipe segments are listed as “line number: from → to”. Long lists have a search box. <b class="ui">None: on the equipment itself</b> writes a Mount on the equipment in DEXPI XML (DEXPI 2.0.1 does not allow equipment as a sensing location); Proteus 4.1 has no Mount, so pick a nozzle for instruments on equipment (add an instrument nozzle if needed).</li>
+  <li><b>Deleting:</b> at the bottom of Properties, <b class="ui">Delete this object (Delete key)</b>, <b class="ui">Delete this pipe (Delete key)</b>, <b class="ui">Delete this instrument (Delete key)</b>.</li>
+  <li><b>Samples:</b> <b class="ui">DEXPI reference</b> (the DEXPI 2.0.1 reference P&amp;ID, DEXPI XML) and <b class="ui">C01 (Proteus)</b> (the same plant as DEXPI 1.3 reference P&amp;ID C01). Both are official DEXPI e.V. examples, CC BY 4.0. Opening a sample can be undone.</li>
+  <li><b>Importing:</b> <b class="ui">Import DEXPI…</b> reads DEXPI XML or Proteus XML from other software, with a report of what could not be read. <b class="ui">Draft from CAD…</b> is section 5; <b class="ui">Fill from list…</b> is in section 6.</li>
+</ul>
+<table>
+  <tr><th>Export button</th><th>What for</th></tr>
+  <tr><td>DEXPI XML</td><td>The DEXPI 2 format; recommended. What DEXPI 2 has no place for (a line's design pressure, temperature and material, text after a slope) is listed before export, and you decide whether to go on; Proteus XML keeps those</td></tr>
+  <tr><td>Proteus XML</td><td>The older exchange format; the isolation module reads it</td></tr>
+  <tr><td>DXF</td><td>For CAD software</td></tr>
+  <tr><td>PDF</td><td>For printing. On an English page the title block is English only and notes read “Note 1:”</td></tr>
+  <tr><td>SVG</td><td>A picture; the isolation module shows it</td></tr>
+  <tr><td>Lists xlsx</td><td>Equipment, line, valve and instrument lists (and interlocks). On an English page: English sheet names, headers, valve roles and letter meanings</td></tr>
+</table>
+<p>English export changes the tool's own words only: headers, title block captions, words like “open end”. Tags, services, fluid names, titles and notes you typed are exported as they are; for an English-speaking reader, type them in English (or both languages). Set PDF and Set lists follow the page language too.</p>
+
+<h2 id="faq">Questions</h2>
+<h3>The page does not open</h3>
+<p>Is OpenPnID still running (the desktop app, or the terminal where you ran <code>openpnid</code>)? Start it again. The address is <code>127.0.0.1</code> or <code>localhost</code>, on your own computer.</p>
+<h3>There is Chinese in the English interface</h3>
+<p>The drawing's own text (layer and block names, tags, titles) and what you typed are not translated; that is expected. Anything else in Chinese is a missing dictionary entry — please report it.</p>
+<h3>The port is in use</h3>
+<p>OpenPnID may already be running; close it, or use another port: <code>openpnid --port 5199</code>. The desktop app picks the next free port itself.</p>
+<h3>The DWG converter is missing</h3>
+<p>Install LibreDWG (section 2), or save the drawing as DXF.</p>
+<h3>Hundreds of questions</h3>
+<p>Box the equipment first, then check linetypes and layers. Many missing names are normal — the drawing has none; put them aside in bulk until the pipe and valve lists arrive.
+For a plan for one piece of equipment, use Equipment to work on in <a href="#review">the question list</a>.</p>
+<h3>A large area of pipes all joined together</h3>
+<p>Usually equipment that is not boxed. Look for “Several fluids in one stretch”.</p>
+<h3>My answers are gone</h3>
+<p>Answers are stored by file content: a changed file is a new file. When the drawing changes, some answers expire; see the expired answers.</p>
+<h3>Can I import a PDF or a scan?</h3>
+<p>No: DXF, DWG, DEXPI XML or Proteus XML.</p>
+
+<h2 id="words">Glossary</h2>
+<table>
+  <tr><td>P&amp;ID</td><td>Piping and instrumentation diagram</td></tr>
+  <tr><td>DEXPI</td><td>The open data standard for P&amp;IDs (dexpi.org)</td></tr>
+  <tr><td>Proteus XML</td><td>The exchange format DEXPI used before its own XML</td></tr>
+  <tr><td>DWG, DXF</td><td>CAD file formats; DXF is the more widely readable</td></tr>
+  <tr><td>Block</td><td>A reusable group of shapes in a CAD file</td></tr>
+  <tr><td>Mapping</td><td>Telling the tool what a set's blocks, linetypes and layers mean</td></tr>
+  <tr><td>Rebuild</td><td>Working out equipment, pipes and connections from lines and text</td></tr>
+  <tr><td>Off-page box</td><td>The small table at the sheet edge saying where a line goes</td></tr>
+  <tr><td>Stretch (pipe)</td><td>Continuous pipe including tees, up to valves or equipment</td></tr>
+  <tr><td>Precision</td><td>Of what the tool found, the share that is right</td></tr>
+  <tr><td>Recall</td><td>Of what is really there, the share the tool found</td></tr>
+  <tr><td>HSG 253</td><td>The UK HSE guidance on the safe isolation of plant and equipment</td></tr>
+  <tr><td>PersistentID</td><td>An identifier an object keeps across revisions, so a plan can find it again</td></tr>
+</table>
+
+<h2 id="log">Change log</h2>
+<table>
+  <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>2026-11-27</td><td>This English user guide; the User guide link opens it on an English page. The isolation module writes its legend and marks on the drawing in English on an English page and export. Dialogs close with <b class="ui">Close</b> (it read “Closed”)</td></tr>
+  <tr><td>2026-11-27</td><td>Health check, “Is this valid DEXPI”: component numbers repeated across segments and unnumbered off-page connectors are “Major” notes, not blockers (DEXPI allows both; both official reference drawings now pass). “Can it support isolation plans and permits” still blocks</td></tr>
+  <tr><td>2026-11-27</td><td>Samples are the official DEXPI reference drawings, <b class="ui">DEXPI reference</b> and <b class="ui">C01 (Proteus)</b>; the editor opens on the first. Install with <code>pip install</code> and start with <code>openpnid</code>; desktop apps for Windows and macOS, with <b class="ui">Quit OpenPnID</b> on the start page</td></tr>
+  <tr><td>2026-11-27</td><td>Tables: <b class="ui">Locate</b> and <b class="ui">Delete ticked</b>. Title block: owner and project number</td></tr>
+  <tr><td>2026-11-27</td><td>Safer editing: deleting ten or more objects asks first; Delete and Ctrl+A no longer reach the drawing after a redrawn field loses focus. Objects cannot be dragged off the sheet; <b class="ui">Bring onto sheet</b> brings back those that are. Renaming a valve renames its Ident and its actuator</td></tr>
+  <tr><td>before 0.1.0</td><td>See the change log of the <a href="/help">Chinese guide</a></td></tr>
+</table>
+
+</main>

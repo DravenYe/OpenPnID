@@ -206,6 +206,10 @@
       el.title = lang === "en" ? "切换到中文" : "Switch to English";
     });
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    // The user guide exists in both languages: the link opens the one the page speaks.
+    document.querySelectorAll("a[data-help]").forEach(a => {
+      a.setAttribute("href", lang === "en" ? "/help/en" : "/help");
+    });
   }
 
   async function set(next) {

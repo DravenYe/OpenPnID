@@ -373,7 +373,7 @@
 
 <div id="menubar">
   <div class="brand">Open<span>PnID</span></div>
-  <a href="/help" target="_blank" style="margin-left:10px;font-size:12px">使用说明</a>
+  <a data-help href="/help" target="_blank" style="margin-left:10px;font-size:12px">使用说明</a>
   <button type="button" data-lang-toggle data-no-i18n style="margin-left:8px;font-size:12px">English</button>
   <div class="doc" id="docHead" title="点这里改图头">图号 <b id="docNo">—</b> · <span id="docTitle">—</span></div>
 </div>
@@ -2414,7 +2414,7 @@ const KEYS = [
 function showKeys() {
   $("keysDialog").innerHTML = `<h3 style="margin:0 0 8px;font-size:13px">快捷键</h3><table>${
     KEYS.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
-    <div style="margin-top:10px;text-align:right"><button id="keysClose" class="primary">关闭</button></div>`;
+    <div style="margin-top:10px;text-align:right"><button id="keysClose" class="primary">关掉</button></div>`;
   $("keysClose").onclick = () => $("keysDialog").close();
   $("keysDialog").showModal();
 }
@@ -2512,7 +2512,7 @@ $("pairing").onclick = () => {
     <h4>接界区 ${p.battery_limit.length}</h4>${li(p.battery_limit.map(b => `<li>${esc(b.sheet)}：${esc(b.name)}</li>`))}
     ${p.ambiguous.length ? `<h4>重名，配不了 ${p.ambiguous.length}</h4>${li(p.ambiguous.map(n => `<li>${esc(n)}</li>`))}` : ""}
     ${p.unnamed.length ? `<h4>没有名字，配不了 ${p.unnamed.length}</h4>${li(p.unnamed.map(u => `<li>${esc(u.sheet)}：${esc(u.item)}</li>`))}` : ""}
-    <div style="margin-top:10px;text-align:right"><button id="pairClose" class="primary">关闭</button></div>`;
+    <div style="margin-top:10px;text-align:right"><button id="pairClose" class="primary">关掉</button></div>`;
   $("pairClose").onclick = () => $("keysDialog").close();
   $("keysDialog").showModal();
 };
@@ -2607,7 +2607,7 @@ $("backfillFile").onchange = async ev => {
     ${list("表和图不一致，没有改", data.conflicts, "哪个对要到现场确认，两边都没动")}
     ${list("表里有，图上找不到这个位号", data.not_on_drawing, "位号写法不同，或者这张图没画")}
     ${list("图上有，表里没有", data.not_in_list, "可能漏登记")}
-    <div class="foot"><button id="backfillClose" class="primary">关闭</button></div>`;
+    <div class="foot"><button id="backfillClose" class="primary">关掉</button></div>`;
   $("backfillDialog").showModal();
   $("backfillClose").onclick = () => $("backfillDialog").close();
   selected = null;

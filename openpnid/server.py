@@ -260,6 +260,18 @@ def manual_picture(name: str):
     return send_from_directory(docs_dir() / "使用说明-图", name)
 
 
+@app.get("/help/en")
+def manual_en():
+    """The same guide in English."""
+    return send_from_directory(docs_dir(), "user-guide.html")
+
+
+@app.get("/user-guide-img/<path:name>")
+@app.get("/help/user-guide-img/<path:name>")
+def manual_en_picture(name: str):
+    return send_from_directory(docs_dir() / "user-guide-img", name)
+
+
 @app.get("/theme.css")
 def theme_css():
     return send_from_directory(WEB, "theme.css")

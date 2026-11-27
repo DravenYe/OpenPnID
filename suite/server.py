@@ -110,6 +110,17 @@ def manual_picture(name: str):
     return send_from_directory(docs_dir() / "使用说明-图", name)
 
 
+@shell.get("/help/en")
+def manual_en():
+    return send_from_directory(docs_dir(), "user-guide.html")
+
+
+@shell.get("/user-guide-img/<path:name>")
+@shell.get("/help/user-guide-img/<path:name>")
+def manual_en_picture(name: str):
+    return send_from_directory(docs_dir() / "user-guide-img", name)
+
+
 def create_app():
     """外壳在根上，每个模块在 /m/<id>/ 下。"""
     mounts = {}

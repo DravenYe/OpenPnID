@@ -66,4 +66,4 @@ openpnid = ["web/*", "symbols/*.json", "symbols/*.md", "schema/*.xsd", "schema/d
 eip = ["web/*", "rules/*.json", "schema/*.json"]
 learn = ["web/*", "units/*.json"]
 suite = ["web/*"]
-openpnid_docs = ["使用说明.html", "使用说明-图/*", "HSG253-方法论.html", "ISA5.1-HGT20505-仪表代号速查表.md"]
+openpnid_docs = ["使用说明.html", "使用说明-图/*", "user-guide.html", "user-guide-img/*", "HSG253-方法论.html", "ISA5.1-HGT20505-仪表代号速查表.md"]

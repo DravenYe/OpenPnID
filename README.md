@@ -5,9 +5,9 @@ You draw in the browser; what you draw is a DEXPI plant model, not a drawing
 exported to DEXPI afterwards. It writes DEXPI XML and Proteus 4.1 XML that pass
 the official schemas, and PDF, DXF, SVG and Excel lists from the same model.
 
-[中文说明 → README.zh-CN.md](README.zh-CN.md) · [Roadmap](docs/ROADMAP.md) · [DEXPI implementation findings](learn/FINDINGS-DEXPI.md)
+[中文说明 → README.zh-CN.md](README.zh-CN.md) · [User guide](docs/user-guide.html) · [Roadmap](docs/ROADMAP.md) · [DEXPI implementation findings](learn/FINDINGS-DEXPI.md)
 
-Status: **alpha (0.1.0)**. The interface is bilingual (English / 中文); the user guide is in Chinese for now.
+Status: **alpha (0.1.0)**. The interface is bilingual (English / 中文), and so is the [user guide](docs/user-guide.html) ([中文](docs/使用说明.html)); the *User guide* link in the app opens the one in your interface language.
 
 ![The editor with the DEXPI 2.0.1 reference P&ID](docs/img/editor.png)
 
